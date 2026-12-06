@@ -90,7 +90,8 @@
     return setCache[id];
   }
   const isSet = (code) => String(code).startsWith("set:");
-  const srcLabel = (q) => (String(q.id).startsWith("new-") ? "ข้อสอบจากครู" : `O-NET ${q.year} · ข้อ ${q.no}`);
+  const srcLabel = (q) => (q.year ? `O-NET ${q.year}` + (String(q.id).startsWith("new-") || !q.no ? "" : ` · ข้อ ${q.no}`) : "ข้อสอบจากครู");
+  let yearRange = "2561–2568";
   // ตัวชี้วัด หรือ ชุดข้อสอบ ที่ครูจัด (code ขึ้นต้นด้วย set:)
   async function getGroup(subj, code) {
     if (isSet(code)) { try { return (await loadSet(code.slice(4))).indicator; } catch { return null; } }
@@ -238,6 +239,8 @@
     const idx = await loadIndex();
     const enabled = Object.fromEntries(idx.subjects.map((s) => [s.subject, s]));
     const ready = idx.subjects.reduce((a, s) => a + s.indicators.reduce((b, i) => b + i.count, 0), 0);
+    const yrs = [...new Set(idx.subjects.flatMap((s) => s.indicators.flatMap((i) => i.years || [])).map(Number).filter((y) => y > 2500))].sort();
+    if (yrs.length) yearRange = yrs[0] === yrs[yrs.length - 1] ? String(yrs[0]) : `${yrs[0]}–${yrs[yrs.length - 1]}`;
     const svg = (d) => h("span", { class: "ic", html: `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${d}</svg>` });
     const infoRow = (icon, color, title, sub, href) => h(href ? "a" : "div",
       { class: "row info", href, target: href ? "_blank" : null, rel: href ? "noopener" : null },
@@ -252,9 +255,9 @@
         h("div", { class: "school-en" }, SCHOOL.nameEn),
         h("div", { class: "school-org" }, SCHOOL.org)),
       h("h1", { class: "large-title home-title" }, "คลังข้อสอบ O-NET ป.6"),
-      h("p", { class: "subtitle" }, "ฝึกทำข้อสอบจริงย้อนหลัง 5 ปี จัดตามตัวชี้วัด พร้อมเฉลยและคำอธิบายทุกข้อ"),
+      h("p", { class: "subtitle" }, `ฝึกทำข้อสอบ O-NET ย้อนหลัง ${yrs.length || ""} ปี จัดเป็นชุดตามตัวชี้วัด พร้อมเฉลยและคำอธิบายทุกข้อ`),
       h("div", { class: "stats-row" },
-        h("div", { class: "stat-tile" }, h("b", {}, "5"), h("span", {}, "ปีการศึกษา", h("br"), "2564–2568")),
+        h("div", { class: "stat-tile" }, h("b", {}, yrs.length || "-"), h("span", {}, "ปีการศึกษา", h("br"), yearRange)),
         h("div", { class: "stat-tile" }, h("b", {}, "5"), h("span", {}, "รายวิชา", h("br"), "ตามหลักสูตร")),
         h("div", { class: "stat-tile accent" }, h("b", {}, ready), h("span", {}, "ข้อ", h("br"), "พร้อมฝึกแล้ว"))),
       h("div", { class: "section-header" }, "เลือกวิชา"),
@@ -566,7 +569,7 @@
     );
   }
 
-  const footer = () => h("p", { class: "footer-note" }, h("b", {}, SCHOOL.name), h("br"), "ข้อสอบ O-NET ป.6 ปีการศึกษา 2564–2568 จากสถาบันทดสอบทางการศึกษาแห่งชาติ (สทศ.)", h("br"), "คำอธิบายเฉลยและตัวชี้วัดจัดทำเพื่อการฝึกในโรงเรียน");
+  const footer = () => h("p", { class: "footer-note" }, h("b", {}, SCHOOL.name), h("br"), `ข้อสอบ O-NET ป.6 ปีการศึกษา ${yearRange} จากสถาบันทดสอบทางการศึกษาแห่งชาติ (สทศ.)`, h("br"), "คำอธิบายเฉลยและตัวชี้วัดจัดทำเพื่อการฝึกในโรงเรียน");
 
   // ---------- โหมดเกม ----------
   async function screenGame(subj, code) {

@@ -464,7 +464,7 @@ $('save').onclick=function(){
   if(o.type==='mc'&&(!o.answer||[1,2,3,4].some(function(i){return !o['choice'+i].trim()})))return toast('ใส่ตัวเลือกให้ครบ 4 ข้อ และเลือกข้อที่ถูก',1);
   if(o.type==='numeric'&&isNaN(parseFloat(o.answer)))return toast('ใส่คำตอบเป็นตัวเลข',1);
   if(o.type==='tf_multi'&&!o.statements)return toast('ใส่ข้อย่อยอย่างน้อย 1 ข้อ',1);
-  o.id=q.id;o.subject=q.subject;if(q.id)o._loaded_at=String(q.updated_at||'');
+  o.id=q.id;o.subject=q.subject;if(q.id){o._loaded_at=String(q.updated_at||'');o._loaded_by=String(q.updated_by||'')}
   $('save').disabled=true;$('save').textContent='กำลังบันทึกและสร้างเสียงอ่าน…';
   run('saveQuestion',o).then(function(saved){
     var i=S.qs.findIndex(function(x){return x.id===saved.id});if(i>=0)S.qs[i]=saved;else S.qs.push(saved);
