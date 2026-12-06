@@ -138,7 +138,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
   <div id="bview" hidden>
     <div class="bar"><div class="sum" style="margin:0;flex:1" id="bsum"></div><button class="btn" id="bk_add">⬆ อัปโหลดเล่มข้อสอบ</button></div>
     <div class="sets" id="blist"></div>
-    <div class="hint" style="margin-top:10px">นักเรียนดาวน์โหลดเล่มได้ที่หน้าแรกและหน้าวิชา · รับไฟล์ PDF หรือ Word (.docx) ไม่เกิน 25 MB · ถ้าเล่มมีเฉลยอยู่ด้วย นักเรียนจะเห็นเฉลย</div>
+    <div class="hint" style="margin-top:10px">นักเรียนดาวน์โหลดเล่มได้ที่หน้าแรกและหน้าวิชา · รับไฟล์ PDF หรือ Word (.docx) ไม่เกิน 37 MB (ไฟล์ใหญ่ใช้เวลาอัปโหลด 1–2 นาที) · ถ้าเล่มมีเฉลยอยู่ด้วย นักเรียนจะเห็นเฉลย</div>
   </div>
   <div id="stview" hidden>
     <div class="bar"><select id="st_cls"><option value="">ทุกชั้น</option></select><input id="st_q" type="search" placeholder="ค้นหาชื่อ…"><button class="btn" id="st_add">＋ เพิ่มนักเรียน</button></div>
@@ -620,10 +620,10 @@ function openBook(b){S.bkEdit=b||null;$('bk_t').textContent=b?'แก้ชื�
 $('bk_add').onclick=function(){openBook(null)};
 $('bk_cancel').onclick=function(){$('bkdlg').classList.remove('on')};
 $('bk_file').onchange=function(){var f=$('bk_file').files[0];if(f&&!$('bk_title').value.trim())$('bk_title').value=f.name.replace(/\.[^.]+$/,'');
-  $('bk_msg').textContent=f?(f.size>25*1048576?'ไฟล์ใหญ่ '+fsize(f.size)+' เกิน 25 MB — ย่อไฟล์ก่อน (เช่น บีบอัด PDF)':'ขนาด '+fsize(f.size)):''};
+  $('bk_msg').textContent=f?(f.size>37*1048576?'ไฟล์ใหญ่ '+fsize(f.size)+' เกิน 37 MB — ย่อไฟล์ก่อน (เช่น บีบอัด PDF)':'ขนาด '+fsize(f.size)):''};
 $('bk_save').onclick=function(){var t=$('bk_title').value.trim(),b=S.bkEdit;if(!t)return toast('กรุณาตั้งชื่อเล่ม',1);
   if(b){$('bk_save').disabled=true;api('bookRename',{id:b.id,title:t}).then(function(){b.title=t;$('bkdlg').classList.remove('on');renderBooks();toast('บันทึกแล้ว ✓')}).catch(function(m){toast(m,1)}).then(function(){$('bk_save').disabled=false});return}
-  var f=$('bk_file').files[0];if(!f)return toast('กรุณาเลือกไฟล์',1);if(!/\.(pdf|docx?)$/i.test(f.name))return toast('รับเฉพาะไฟล์ PDF หรือ Word',1);if(f.size>25*1048576)return toast('ไฟล์ใหญ่เกิน 25 MB',1);
+  var f=$('bk_file').files[0];if(!f)return toast('กรุณาเลือกไฟล์',1);if(!/\.(pdf|docx?)$/i.test(f.name))return toast('รับเฉพาะไฟล์ PDF หรือ Word',1);if(f.size>37*1048576)return toast('ไฟล์ใหญ่เกิน 37 MB',1);
   $('bk_save').disabled=true;$('bk_save').textContent='กำลังอัปโหลด…';$('bk_msg').textContent='กำลังส่งไฟล์ '+fsize(f.size)+' อาจใช้เวลาสักครู่ อย่าปิดหน้านี้';
   var r=new FileReader();r.onerror=function(){toast('อ่านไฟล์ไม่ได้',1);$('bk_save').disabled=false;$('bk_save').textContent='อัปโหลด'};
   r.onload=function(){api('bookUpload',{subject:S.subj,title:t,filename:f.name,dataUrl:r.result}).then(function(nb){S.books.push(nb);$('bkdlg').classList.remove('on');renderBooks();toast('อัปโหลดแล้ว ✓ นักเรียนดาวน์โหลดได้แล้ว')})
