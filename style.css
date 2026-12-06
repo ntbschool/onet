@@ -360,3 +360,10 @@ a.row:active { background: #E5E5EA; }
 .save-box.ok { background: rgba(52,199,89,.14); color: var(--green-ink); font-weight: 600; }
 .save-box.no { background: rgba(255,59,48,.1); color: var(--red-ink); }
 .linkbtn { background: none; border: 0; color: var(--blue); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* เล่มข้อสอบ */
+.book-row { text-decoration: none; color: inherit; }
+.book-ic { flex: none; width: 34px; height: 42px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+.book-ic.pdf { background: #FF3B30; }
+.book-ic.doc { background: #2B579A; }
+.book-dl { flex: none; display: grid; place-items: center; }

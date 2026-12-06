@@ -96,6 +96,8 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
 .asbtn{min-height:40px;width:112px;padding:6px 8px;font-size:13px;line-height:1.3;border-radius:10px;white-space:normal}.asbtn.in{background:rgba(52,199,89,.16);color:#1E7E3A}.asbtn.out{background:rgba(255,59,48,.12);color:#D70015}
 .tag.set{background:rgba(52,199,89,.15);color:#1E7E3A}.tag.set.off{background:var(--fill);color:var(--mute)}
 .asrow{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.asrow input{width:20px;height:20px;flex:none}.asrow small{display:block;color:var(--mute)}
+.bkic{flex:none;width:46px;height:56px;border-radius:8px;display:grid;place-items:center;background:#FF3B30;color:#fff;font-weight:800;font-size:13px}.bkic.doc{background:#2B579A}
+.bkacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.bkacts .btn{min-height:36px;padding:6px 12px;font-size:14px;text-decoration:none}
 .stu{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:10px 14px}
 .stu .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,122,255,.1);color:var(--blue);font-weight:700}
 .stu .nm{flex:1;min-width:0}.stu .nm small{display:block;color:var(--mute);font-size:12px}
@@ -132,7 +134,12 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
 
 <main class="wrap">
   <div class="seg" id="subjects"></div>
-  <div class="mode" id="mode"><button data-m="q" class="on">ข้อสอบรายข้อ</button><button data-m="s">ชุดข้อสอบ</button></div>
+  <div class="mode" id="mode"><button data-m="q" class="on">ข้อสอบรายข้อ</button><button data-m="s">ชุดข้อสอบ</button><button data-m="b">📘 เล่มข้อสอบ</button></div>
+  <div id="bview" hidden>
+    <div class="bar"><div class="sum" style="margin:0;flex:1" id="bsum"></div><button class="btn" id="bk_add">⬆ อัปโหลดเล่มข้อสอบ</button></div>
+    <div class="sets" id="blist"></div>
+    <div class="hint" style="margin-top:10px">นักเรียนดาวน์โหลดเล่มได้ที่หน้าแรกและหน้าวิชา · รับไฟล์ PDF หรือ Word (.docx) ไม่เกิน 25 MB · ถ้าเล่มมีเฉลยอยู่ด้วย นักเรียนจะเห็นเฉลย</div>
+  </div>
   <div id="stview" hidden>
     <div class="bar"><select id="st_cls"><option value="">ทุกชั้น</option></select><input id="st_q" type="search" placeholder="ค้นหาชื่อ…"><button class="btn" id="st_add">＋ เพิ่มนักเรียน</button></div>
     <div class="sum" id="st_sum"></div><div id="st_list"></div>
@@ -169,6 +176,15 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
   <label class="f">ชื่อ - นามสกุล</label><input class="in" id="std_name" type="text" maxlength="80" placeholder="เช่น เด็กชายสมชาย ใจดี">
   <div class="hint">หน้านักเรียนจะแสดงเฉพาะ เลขที่ + ชื่อจริง (ไม่แสดงคำนำหน้าและนามสกุล)</div>
   <div class="acts"><button class="btn gray" id="std_cancel">ยกเลิก</button><button class="btn" id="std_save">บันทึก</button></div>
+</div></div>
+
+<div class="dlg" id="bkdlg"><div class="box">
+  <h2 id="bk_t">อัปโหลดเล่มข้อสอบ</h2>
+  <div class="hint" id="bk_subj" style="text-align:center;margin:0 0 6px"></div>
+  <label class="f">ชื่อเล่ม (นักเรียนจะเห็นชื่อนี้)</label><input class="in" id="bk_title" type="text" maxlength="120" placeholder="เช่น เล่มฝึก O-NET เทคโนโลยี ชุดที่ 1">
+  <div id="bk_filebox"><label class="f">ไฟล์</label><input class="in" id="bk_file" type="file" accept=".pdf,.docx,.doc,application/pdf"></div>
+  <div class="hint" id="bk_msg"></div>
+  <div class="acts"><button class="btn gray" id="bk_cancel">ยกเลิก</button><button class="btn" id="bk_save">อัปโหลด</button></div>
 </div></div>
 
 <div class="dlg" id="asdlg"><div class="box">
@@ -306,12 +322,12 @@ function toast(m,err){var t=document.createElement('div');t.className='toast'+(e
 function start(){$('gbtn').style.display='none';$('lmsg').innerHTML='<div class="spin"></div>กำลังโหลดข้อสอบ…';run('bootstrap').then(function(d){
   S.me=d.me;S.inds=d.indicators;S.qs=d.questions;S.site='https://ntbschool.github.io/onet/';S.subj=d.me.subjects[0];
   $('who').innerHTML=esc(d.me.name)+(d.me.email?' · '+esc(d.me.email):'')+' <button class="signout" onclick="signOut()">ออกจากระบบ</button><br><a href="'+esc(S.site)+'">เปิดหน้านักเรียน ↗</a>';
-  $('loading').remove();S.sets=d.sets||[];renderSubjects();renderFilters();renderList();renderSets();
+  $('loading').remove();S.sets=d.sets||[];S.books=d.books||[];renderSubjects();renderFilters();renderList();renderSets();renderBooks();
 }).catch(function(e){$('gbtn').style.display='';$('lmsg').textContent=e})}
 
 function renderSubjects(){
   $('subjects').innerHTML=S.me.subjects.map(function(s){return '<button data-s="'+s+'" class="'+(s===S.subj?'on':'')+'">'+TH[s]+'</button>'}).join('');
-  [].forEach.call($('subjects').children,function(b){b.onclick=function(){S.subj=b.dataset.s;renderSubjects();renderFilters();renderList();renderSets()}});
+  [].forEach.call($('subjects').children,function(b){b.onclick=function(){S.subj=b.dataset.s;renderSubjects();renderFilters();renderList();renderSets();renderBooks()}});
 }
 function subjQs(){return S.qs.filter(function(q){return q.subject===S.subj})}
 function renderFilters(){
@@ -463,7 +479,7 @@ $('del').onclick=function(){var q=S.cur;if(!confirm('ลบข้อนี้ถ
 /* ---------- ชุดข้อสอบ ---------- */
 S.sets=[];S.sd=null;S.addingToSet=false;S.mode='q';
 S.view='exam';
-function showViews(){var ex=S.view==='exam';$('subjects').hidden=$('mode').hidden=!ex;$('qview').hidden=!ex||S.mode!=='q';$('sview').hidden=!ex||S.mode!=='s';$('stview').hidden=S.view!=='st';$('scview').hidden=S.view!=='sc'}
+function showViews(){var ex=S.view==='exam';$('subjects').hidden=$('mode').hidden=!ex;$('qview').hidden=!ex||S.mode!=='q';$('sview').hidden=!ex||S.mode!=='s';$('bview').hidden=!ex||S.mode!=='b';$('stview').hidden=S.view!=='st';$('scview').hidden=S.view!=='sc'}
 [].forEach.call($('mode').children,function(b){b.onclick=function(){S.mode=b.dataset.m;[].forEach.call($('mode').children,function(x){x.classList.toggle('on',x===b)});showViews();renderSets()}});
 [].forEach.call($('mainnav').children,function(b){b.onclick=function(){S.view=b.dataset.v;[].forEach.call($('mainnav').children,function(x){x.classList.toggle('on',x===b)});showViews();window.scrollTo(0,0);
   if(S.view==='st')loadStudents();else if(S.view==='sc')loadScores()}});
@@ -586,6 +602,32 @@ function renderScores(){if(!S.scores)return;var c=$('sc_cls').value,st=$('sc_stu
   rows.forEach(function(r){if(!known[r.student_id]&&!st&&(!c||r['class']===c)){known[r.student_id]=1;stus.push({id:r.student_id,'class':r['class'],no:r.no,name:r.name+' (ลบออกจากรายชื่อแล้ว)'})}});
   $('sc_out').innerHTML='<table class="tbl"><tr><th>ชั้น</th><th>เลขที่</th><th>ชื่อ</th><th>จำนวนรอบ</th><th>ถูกรวม</th><th>เฉลี่ย</th><th>ดีที่สุด</th><th>วิชาที่ทำ</th><th>ทำล่าสุด</th></tr>'+
     stus.map(function(s){var o=by[s.id];return '<tr><td>'+esc(s['class'])+'</td><td class="n">'+s.no+'</td><td>'+esc(s.name)+'</td>'+(o?'<td class="n">'+o.n+'</td><td class="n">'+o.s+'/'+o.t+'</td><td>'+pct(Math.round(o.s/o.t*100))+'</td><td>'+pct(o.best)+'</td><td>'+Object.keys(o.subs).map(function(k){return TH[k]||k}).join(', ')+'</td><td>'+esc(o.last)+'</td>':'<td class="n" style="color:var(--mute)">0</td><td colspan="5" style="color:var(--mute)">ยังไม่ได้ทำ</td>')+'</tr>'}).join('')+'</table>'}
+/* ---------- เล่มข้อสอบ ---------- */
+S.books=[];S.bkEdit=null;
+function fsize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function renderBooks(){if(!$('blist'))return;var list=S.books.filter(function(b){return b.subject===S.subj});
+  $('bsum').innerHTML='วิชา'+TH[S.subj]+' มีเล่มข้อสอบ <b>'+list.length+'</b> เล่ม';
+  $('blist').innerHTML=list.length?list.map(function(b){var pdf=b.ext==='pdf';
+    return '<div class="setcard"><div class="bkic'+(pdf?'':' doc')+'">'+(pdf?'PDF':'DOC')+'</div><div class="body" style="cursor:default"><h4>'+esc(b.title)+'</h4><p>'+esc(b.filename)+' · '+fsize(b.size)+(b.updated_at?' · '+esc(b.updated_at)+' โดย '+esc(b.updated_by):'')+'</p></div>'+
+    '<div class="bkacts"><a class="btn gray" href="'+esc(b.view)+'" target="_blank" rel="noopener">เปิดดู</a><button class="btn gray" data-r="'+esc(b.id)+'">แก้ชื่อ</button><button class="btn red" data-d="'+esc(b.id)+'">ลบ</button></div></div>'}).join(''):'<div class="empty">ยังไม่มีเล่มข้อสอบในวิชานี้ — กด "⬆ อัปโหลดเล่มข้อสอบ"</div>';
+  [].forEach.call($('blist').querySelectorAll('[data-r]'),function(x){x.onclick=function(){openBook(S.books.find(function(b){return b.id===x.dataset.r}))}});
+  [].forEach.call($('blist').querySelectorAll('[data-d]'),function(x){x.onclick=function(){var b=S.books.find(function(y){return y.id===x.dataset.d});
+    if(!confirm('ลบเล่ม "'+b.title+'" ใช่ไหม?\nนักเรียนจะดาวน์โหลดไม่ได้อีก (ไฟล์ย้ายไปถังขยะของ Google Drive กู้คืนได้ภายใน 30 วัน)'))return;x.disabled=true;
+    api('bookDelete',{id:b.id}).then(function(){S.books=S.books.filter(function(y){return y.id!==b.id});renderBooks();toast('ลบเล่มแล้ว')}).catch(function(m){x.disabled=false;toast(m,1)})}})}
+function openBook(b){S.bkEdit=b||null;$('bk_t').textContent=b?'แก้ชื่อเล่ม':'อัปโหลดเล่มข้อสอบ';$('bk_subj').textContent='วิชา'+TH[S.subj];
+  $('bk_title').value=b?b.title:'';$('bk_file').value='';$('bk_filebox').hidden=!!b;$('bk_msg').textContent='';$('bk_save').textContent=b?'บันทึก':'อัปโหลด';
+  $('bkdlg').classList.add('on');setTimeout(function(){$('bk_title').focus()},50)}
+$('bk_add').onclick=function(){openBook(null)};
+$('bk_cancel').onclick=function(){$('bkdlg').classList.remove('on')};
+$('bk_file').onchange=function(){var f=$('bk_file').files[0];if(f&&!$('bk_title').value.trim())$('bk_title').value=f.name.replace(/\.[^.]+$/,'');
+  $('bk_msg').textContent=f?(f.size>25*1048576?'ไฟล์ใหญ่ '+fsize(f.size)+' เกิน 25 MB — ย่อไฟล์ก่อน (เช่น บีบอัด PDF)':'ขนาด '+fsize(f.size)):''};
+$('bk_save').onclick=function(){var t=$('bk_title').value.trim(),b=S.bkEdit;if(!t)return toast('กรุณาตั้งชื่อเล่ม',1);
+  if(b){$('bk_save').disabled=true;api('bookRename',{id:b.id,title:t}).then(function(){b.title=t;$('bkdlg').classList.remove('on');renderBooks();toast('บันทึกแล้ว ✓')}).catch(function(m){toast(m,1)}).then(function(){$('bk_save').disabled=false});return}
+  var f=$('bk_file').files[0];if(!f)return toast('กรุณาเลือกไฟล์',1);if(!/\.(pdf|docx?)$/i.test(f.name))return toast('รับเฉพาะไฟล์ PDF หรือ Word',1);if(f.size>25*1048576)return toast('ไฟล์ใหญ่เกิน 25 MB',1);
+  $('bk_save').disabled=true;$('bk_save').textContent='กำลังอัปโหลด…';$('bk_msg').textContent='กำลังส่งไฟล์ '+fsize(f.size)+' อาจใช้เวลาสักครู่ อย่าปิดหน้านี้';
+  var r=new FileReader();r.onerror=function(){toast('อ่านไฟล์ไม่ได้',1);$('bk_save').disabled=false;$('bk_save').textContent='อัปโหลด'};
+  r.onload=function(){api('bookUpload',{subject:S.subj,title:t,filename:f.name,dataUrl:r.result}).then(function(nb){S.books.push(nb);$('bkdlg').classList.remove('on');renderBooks();toast('อัปโหลดแล้ว ✓ นักเรียนดาวน์โหลดได้แล้ว')})
+    .catch(function(m){toast(m,1);$('bk_msg').textContent=''}).then(function(){$('bk_save').disabled=false;$('bk_save').textContent='อัปโหลด'})};r.readAsDataURL(f)};
 window.addEventListener('beforeunload',function(e){if($('ed').classList.contains('on')&&dirty()){e.preventDefault();e.returnValue=''}});
 </script>
 </body>

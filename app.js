@@ -170,6 +170,19 @@
     return d.data;
   }
 
+  // ---------- เล่มข้อสอบ (ครูอัปโหลดในหน้าครู) ----------
+  const fsize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+  function bookRows(books, showSubject) {
+    return h("div", { class: "group" }, books.map((b) => {
+      const meta = subjMeta(b.subject) || { color: "#8E8E93", name: b.subject };
+      return h("a", { class: "row book-row", href: b.url, target: "_blank", rel: "noopener", "aria-label": `ดาวน์โหลด ${b.title}` },
+        h("span", { class: `book-ic ${b.ext === "pdf" ? "pdf" : "doc"}` }, b.ext === "pdf" ? "PDF" : "DOC"),
+        h("span", { class: "row-body" }, h("div", { class: "row-title" }, b.title),
+          h("div", { class: "row-sub" }, [showSubject ? meta.name : "", fsize(b.size)].filter(String).join(" · "))),
+        h("span", { class: "book-dl", style: `color:${meta.color}`, html: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' }));
+    }));
+  }
+
   // ---------- screens ----------
   // ---------- ปุ่มเข้าหน้าครู (รหัสตรวจที่เซิร์ฟเวอร์ ไม่อยู่ในหน้าเว็บ) ----------
   const ADMIN_URL = "admin/";
@@ -254,6 +267,8 @@
           h("span", { class: "st-name" }, s.name),
           h("span", { class: "st-sub" }, on && ns ? `${ns} ชุด · ${n} ข้อ` : "เร็ว ๆ นี้"));
       })),
+      (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
+        h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
       h("div", { class: "section-header" }, "วิธีใช้"),
       h("div", { class: "steps" },
         [["1", "เลือกวิชาและชุดข้อสอบ"], ["2", "เลือกชั้นและชื่อ แล้วทำข้อสอบ"], ["3", "อ่านคำอธิบาย แล้วฝึกข้อที่ผิดซ้ำ"]]
@@ -288,6 +303,7 @@
           t.description ? h("span", { class: "ind-code" }, t.description) : null,
           h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, `${t.count} ข้อ`)));
       })) : null,
+      (idx.books || []).filter((b) => b.subject === subj).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books.filter((b) => b.subject === subj), false)] : null,
       footer(),
     );
   }
