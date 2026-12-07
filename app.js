@@ -233,6 +233,53 @@
     setTimeout(() => input.focus(), 50);
   }
 
+  // ---------- เกียรติบัตร (กติกาตรงกับ gas/api/Certs.js) ----------
+  const CERT_PASS = 80, CERT_MIN = 3;
+  const openCert = (c) => (window.OnetCert ? OnetCert.open(c) : toast("โหลดระบบเกียรติบัตรไม่สำเร็จ ลองรีเฟรชหน้า"));
+  const certSub = (c) => `${c.subject_th} · ถูก ${c.correct}/${c.total} ข้อ (${c.percent}%) · ${window.OnetCert ? OnetCert.thaiDate(c.time) : c.time}`;
+  const certRow = (c) => h("button", { class: "row", onclick: () => openCert(c) },
+    h("span", { class: "icon cert-ic" }, "🏅"),
+    h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ตัวชี้วัด ${c.indicator}`), h("div", { class: "row-sub" }, certSub(c))),
+    chevron());
+
+  /** ผลรายตัวชี้วัดของรอบนี้ (นับเฉพาะเมื่อทำครบทั้งชุด) */
+  function indicatorResults(ind, run) {
+    const per = {};
+    ind.questions.forEach((q) => {
+      const k = q.indicator_main || ""; if (!k) return;
+      const o = per[k] || (per[k] = { code: k, total: 0, correct: 0 });
+      o.total++; if (run.answers[q.id] && run.answers[q.id].correct) o.correct++;
+    });
+    return Object.values(per).sort((a, b) => a.code.localeCompare(b.code, "th", { numeric: true }));
+  }
+
+  async function screenCerts() {
+    setNav({ title: "เกียรติบัตรของฉัน", back: "#/", backLabel: "หน้าแรก" });
+    const box = h("div");
+    const how = h("p", { class: "section-footer" }, `วิธีได้รับ: ทำชุดข้อสอบให้ครบทั้งชุด ตัวชี้วัดที่มีอย่างน้อย ${CERT_MIN} ข้อในชุด และทำถูก ${CERT_PASS}% ขึ้นไป จะได้เกียรติบัตรของตัวชี้วัดนั้นทันที (โหมดเกมไม่นับ)`);
+    const show = async (st) => {
+      if (!st) return go("#/");
+      box.replaceChildren(h("div", { class: "sp-wait" }, "กำลังโหลดเกียรติบัตร…"));
+      try {
+        const d = await fromApi(`action=certs&student=${encodeURIComponent(st.id)}`);
+        if (d.error) throw new Error(d.error);
+        const list = d.certs || [];
+        box.replaceChildren(
+          h("div", { class: "cert-who" }, h("span", {}, stuLabel(st)), h("button", { class: "linkbtn", onclick: async () => show(await pickStudent()) }, "เปลี่ยนชื่อ")),
+          list.length
+            ? [h("div", { class: "section-header" }, `ได้รับแล้ว ${list.length} ใบ`), h("div", { class: "group" }, list.map(certRow)),
+              h("p", { class: "section-footer" }, "แตะเพื่อดู บันทึกรูป หรือพิมพ์เกียรติบัตร")]
+            : h("div", { class: "q-card empty-cert" }, h("div", { class: "cc-medal big" }, "🏅"), h("h3", {}, "ยังไม่มีเกียรติบัตร"), h("p", {}, "ลองทำชุดข้อสอบให้ได้ 80% ขึ้นไป แล้วกลับมาดูที่นี่นะ"),
+              h("button", { class: "btn", onclick: () => go("#/") }, "ไปเลือกวิชา")),
+          how);
+      } catch (err) {
+        box.replaceChildren(h("p", { class: "subtitle" }, "โหลดเกียรติบัตรไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"), h("button", { class: "btn", onclick: () => show(st) }, "ลองใหม่"));
+      }
+    };
+    render(h("h1", { class: "large-title" }, "เกียรติบัตรของฉัน"), box, footer());
+    show(await pickStudent()); // เครื่องใช้ร่วมกัน: เลือกชื่อทุกครั้ง
+  }
+
   async function screenHome() {
     setNav({});
     navRight.replaceChildren(adminButton());
@@ -270,6 +317,10 @@
           h("span", { class: "st-name" }, s.name),
           h("span", { class: "st-sub" }, on && ns ? `${ns} ชุด · ${n} ข้อ` : "เร็ว ๆ นี้"));
       })),
+      h("button", { class: "cert-cta", onclick: () => go("#/c") },
+        h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
+        h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `ทำชุดข้อสอบให้ถูก ${CERT_PASS}% ขึ้นไปในตัวชี้วัดไหน รับเกียรติบัตรตัวชี้วัดนั้นทันที`)),
+        chevron()),
       (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
         h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
       h("div", { class: "section-header" }, "วิธีใช้"),
@@ -539,23 +590,50 @@
     const saveBox = h("div", { class: "save-box" });
     const doSave = async () => {
       if (!run.student) { saveBox.replaceChildren("รอบนี้ไม่ได้เลือกชื่อ จึงไม่ได้บันทึกคะแนน"); return; }
-      if (run.saved) { saveBox.className = "save-box ok"; saveBox.replaceChildren(`✓ บันทึกคะแนนของ ${stuLabel(run.student)} แล้ว`); return; }
+      if (run.saved) { saveBox.className = "save-box ok"; saveBox.replaceChildren(`✓ บันทึกคะแนนของ ${stuLabel(run.student)} แล้ว`); showCerts(); return; }
       saveBox.className = "save-box"; saveBox.replaceChildren(`กำลังบันทึกคะแนนของ ${stuLabel(run.student)}…`);
       try {
         await postScore({ run_id: run.rid || runId(), student_id: run.student.id, subject: subj, group: code, group_title: ind.isSet ? ind.text : `${code} ${ind.text || ""}`.trim(),
-          mode: "normal", score: right, total: n, wrong: wrongIds, seconds: run.started ? (Date.now() - run.started) / 1000 : 0 });
+          mode: "normal", score: right, total: n, wrong: wrongIds, qids: run.order, seconds: run.started ? (Date.now() - run.started) / 1000 : 0 })
+          .then((d) => { run.certs = (d && d.certs) || []; });
         run.saved = true; saveRun(subj, code, run); doSave();
       } catch (err) {
         saveBox.className = "save-box no";
         saveBox.replaceChildren(`บันทึกคะแนนไม่สำเร็จ (${err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้" : err.message}) `, h("button", { class: "linkbtn", onclick: doSave }, "ลองอีกครั้ง"));
       }
     };
+    // เกียรติบัตรที่ได้ในรอบนี้ + ผลรายตัวชี้วัด (เฉพาะรอบที่ทำครบทั้งชุด)
+    const certBox = h("div");
+    const full = ind.isSet && ind.questions.every((q) => run.order.includes(q.id));
+    function showCerts() {
+      const cs = run.certs || [];
+      if (!cs.length) { certBox.replaceChildren(); return; }
+      const nNew = cs.filter((c) => c.isNew).length;
+      certBox.replaceChildren(h("div", { class: "cert-win" },
+        h("div", { class: "cw-head" }, h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
+          h("div", {}, h("b", {}, nNew ? `ยินดีด้วย! ได้รับเกียรติบัตร ${nNew} ใบ` : "ผ่านเกณฑ์อีกครั้ง!"),
+            h("span", {}, nNew ? `${run.student.first} ทำได้ ${CERT_PASS}% ขึ้นไปในตัวชี้วัดต่อไปนี้` : "ตัวชี้วัดนี้ได้เกียรติบัตรไปแล้ว ดูซ้ำได้"))),
+        cs.map((c) => h("button", { class: "cw-item", onclick: () => openCert(c) },
+          h("span", { class: "cw-code" }, c.indicator), h("span", { class: "cw-pct" }, `${c.percent}%`), c.isNew ? h("span", { class: "cw-new" }, "ใหม่") : null, h("span", { class: "cw-go" }, "ดูเกียรติบัตร ›")))));
+    }
+    const indRes = full ? indicatorResults(ind, run) : [];
     doSave();
     render(
       h("div", { class: "q-card result" }, ring, h("h2", {}, msg), h("p", {}, ind.isSet ? ind.text : `ตัวชี้วัด ${code}`), saveBox,
         h("div", { class: "btn-row" },
           wrongIds.length && wrongIds.length < n ? h("button", { class: "btn tinted", onclick: () => restart(wrongIds) }, `ทำข้อที่ผิด (${wrongIds.length})`) : null,
           h("button", { class: "btn", onclick: () => restart(null) }, "ทำใหม่ทั้งหมด"))),
+      certBox,
+      indRes.length ? [h("div", { class: "section-header" }, "ผลรายตัวชี้วัด"),
+        h("div", { class: "group" }, indRes.map((o) => {
+          const p = Math.round(o.correct / o.total * 100), ok = o.total >= CERT_MIN && p >= CERT_PASS;
+          return h("div", { class: "row ind-res" },
+            h("span", { class: "icon", style: `background:${ok ? "#F5B82E" : p >= 50 ? "#FF9500" : "#8E8E93"}` }, ok ? "🏅" : `${p}`),
+            h("span", { class: "row-body" }, h("div", { class: "row-title" }, o.code),
+              h("div", { class: "row-sub" }, `ถูก ${o.correct}/${o.total} ข้อ (${p}%)` + (ok ? " · ผ่านเกณฑ์" : o.total < CERT_MIN ? ` · มีน้อยกว่า ${CERT_MIN} ข้อ ยังไม่ออกเกียรติบัตร` : ` · อีกนิด! ต้องได้ ${CERT_PASS}%`))),
+            h("span", { class: "ir-bar" }, h("i", { style: `width:${p}%;background:${ok ? "#34C759" : "#FF9500"}` })));
+        })),
+        run.student ? null : h("p", { class: "section-footer" }, "รอบนี้ไม่ได้เลือกชื่อ จึงไม่ได้รับเกียรติบัตร")] : null,
       h("div", { class: "section-header" }, "ทบทวนรายข้อ"),
       h("div", { class: "group" }, run.order.map((id, k) => {
         const q = ind.questions.find((x) => x.id === id);
@@ -600,6 +678,7 @@
       else if (parts[0] === "q") await screenQuestion(parts[1], parts[2], parseInt(parts[3], 10) || 0);
       else if (parts[0] === "r") await screenResult(parts[1], parts[2]);
       else if (parts[0] === "g") await screenGame(parts[1], parts[2]);
+      else if (parts[0] === "c") await screenCerts();
       else await screenHome();
     } catch (err) {
       console.error(err);

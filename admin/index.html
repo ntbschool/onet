@@ -128,7 +128,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
 
 <header class="top"><div class="top-in">
   <div class="brand">หน้าครู · คลังข้อสอบ O-NET ป.6<small>โรงเรียนบ้านโนนสว่างท่ากระบือ</small></div>
-  <nav class="mainnav" id="mainnav" aria-label="เมนูหลัก"><button data-v="exam" class="on">📝 ข้อสอบ</button><button data-v="st">👤 นักเรียน</button><button data-v="sc">📊 คะแนน</button></nav>
+  <nav class="mainnav" id="mainnav" aria-label="เมนูหลัก"><button data-v="exam" class="on">📝 ข้อสอบ</button><button data-v="st">👤 นักเรียน</button><button data-v="sc">📊 คะแนน</button><button data-v="ct">🏅 เกียรติบัตร</button></nav>
   <div class="who" id="who"></div>
 </div></header>
 
@@ -152,6 +152,15 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
       <button class="btn gray" id="sc_reload">↻ โหลดใหม่</button>
     </div>
     <div class="sum" id="sc_sum"></div><div class="tblwrap" id="sc_out"></div>
+  </div>
+  <div id="ctview" hidden>
+    <div class="bar">
+      <select id="ct_cls"><option value="">ทุกชั้น</option></select><select id="ct_sub"><option value="">ทุกวิชา</option></select>
+      <input id="ct_q" placeholder="ค้นหาชื่อ / ตัวชี้วัด" style="flex:1;min-width:140px">
+      <button class="btn gray" id="ct_reload">↻ โหลดใหม่</button>
+    </div>
+    <div class="sum" id="ct_sum"></div><div class="tblwrap" id="ct_out"></div>
+    <p class="hint" style="margin-top:10px">กติกา: นักเรียนทำชุดข้อสอบครบทั้งชุด (โหมดปกติ) ตัวชี้วัดที่มีอย่างน้อย 3 ข้อในชุด และทำถูก 80% ขึ้นไป ได้เกียรติบัตรของตัวชี้วัดนั้นอัตโนมัติ (คนละ 1 ใบต่อตัวชี้วัด) · หน้านักเรียนแสดงคำนำหน้า + ชื่อจริง ส่วนหน้านี้พิมพ์ชื่อเต็มได้</p>
   </div>
   <div id="sview" hidden>
     <div class="bar"><div class="sum" style="margin:0;flex:1" id="ssum"></div><button class="btn" id="addset">＋ สร้างชุดใหม่</button></div>
@@ -291,6 +300,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
   </div>
 </div></div>
 
+<script src="../cert.js?v=1"></script>
 <script>
 var S = { me:null, inds:[], qs:[], subj:'', site:'', cur:null, imgs:[] };
 var TH = {thai:'ภาษาไทย',math:'คณิตศาสตร์',science:'วิทยาศาสตร์',technology:'เทคโนโลยี',english:'ภาษาอังกฤษ'};
@@ -479,10 +489,10 @@ $('del').onclick=function(){var q=S.cur;if(!confirm('ลบข้อนี้ถ
 /* ---------- ชุดข้อสอบ ---------- */
 S.sets=[];S.sd=null;S.addingToSet=false;S.mode='q';
 S.view='exam';
-function showViews(){var ex=S.view==='exam';$('subjects').hidden=$('mode').hidden=!ex;$('qview').hidden=!ex||S.mode!=='q';$('sview').hidden=!ex||S.mode!=='s';$('bview').hidden=!ex||S.mode!=='b';$('stview').hidden=S.view!=='st';$('scview').hidden=S.view!=='sc'}
+function showViews(){var ex=S.view==='exam';$('subjects').hidden=$('mode').hidden=!ex;$('qview').hidden=!ex||S.mode!=='q';$('sview').hidden=!ex||S.mode!=='s';$('bview').hidden=!ex||S.mode!=='b';$('stview').hidden=S.view!=='st';$('scview').hidden=S.view!=='sc';$('ctview').hidden=S.view!=='ct'}
 [].forEach.call($('mode').children,function(b){b.onclick=function(){S.mode=b.dataset.m;[].forEach.call($('mode').children,function(x){x.classList.toggle('on',x===b)});showViews();renderSets()}});
 [].forEach.call($('mainnav').children,function(b){b.onclick=function(){S.view=b.dataset.v;[].forEach.call($('mainnav').children,function(x){x.classList.toggle('on',x===b)});showViews();window.scrollTo(0,0);
-  if(S.view==='st')loadStudents();else if(S.view==='sc')loadScores()}});
+  if(S.view==='st')loadStudents();else if(S.view==='sc')loadScores();else if(S.view==='ct')loadCerts()}});
 function qById(id){return S.qs.find(function(x){return x.id===id})}
 function qLabel(q){if(!q)return '<b>(ไม่พบข้อนี้)</b>';var isNew=String(q.id).indexOf('new-')===0;
   return '<div class="meta">'+srcTag(q)+'<span class="tag i">'+esc(q.indicator)+'</span><span class="tag">'+TYPE[q.type]+'</span></div><div>'+esc(strip(q.text)||'(ไม่มีโจทย์)')+'</div>'}
@@ -602,6 +612,26 @@ function renderScores(){if(!S.scores)return;var c=$('sc_cls').value,st=$('sc_stu
   rows.forEach(function(r){if(!known[r.student_id]&&!st&&(!c||r['class']===c)){known[r.student_id]=1;stus.push({id:r.student_id,'class':r['class'],no:r.no,name:r.name+' (ลบออกจากรายชื่อแล้ว)'})}});
   $('sc_out').innerHTML='<table class="tbl"><tr><th>ชั้น</th><th>เลขที่</th><th>ชื่อ</th><th>จำนวนรอบ</th><th>ถูกรวม</th><th>เฉลี่ย</th><th>ดีที่สุด</th><th>วิชาที่ทำ</th><th>ทำล่าสุด</th></tr>'+
     stus.map(function(s){var o=by[s.id];return '<tr><td>'+esc(s['class'])+'</td><td class="n">'+s.no+'</td><td>'+esc(s.name)+'</td>'+(o?'<td class="n">'+o.n+'</td><td class="n">'+o.s+'/'+o.t+'</td><td>'+pct(Math.round(o.s/o.t*100))+'</td><td>'+pct(o.best)+'</td><td>'+Object.keys(o.subs).map(function(k){return TH[k]||k}).join(', ')+'</td><td>'+esc(o.last)+'</td>':'<td class="n" style="color:var(--mute)">0</td><td colspan="5" style="color:var(--mute)">ยังไม่ได้ทำ</td>')+'</tr>'}).join('')+'</table>'}
+/* ---------- เกียรติบัตร ---------- */
+S.certs=null;
+function loadCerts(force){if(S.certs&&!force)return renderCerts();$('ct_out').innerHTML='<div class="empty"><div class="spin"></div>กำลังโหลดเกียรติบัตร…</div>';
+  api('certs').then(function(d){S.certs=d;var c=$('ct_cls').value,u=$('ct_sub').value,cl={},sb={};d.forEach(function(r){cl[r['class']]=1;sb[r.subject]=1});
+    $('ct_cls').innerHTML='<option value="">ทุกชั้น</option>'+clsList().filter(function(k){return cl[k]}).map(function(k){return '<option>'+esc(k)+'</option>'}).join('');$('ct_cls').value=c;
+    $('ct_sub').innerHTML='<option value="">ทุกวิชา</option>'+Object.keys(TH).filter(function(k){return sb[k]}).map(function(k){return '<option value="'+k+'">'+TH[k]+'</option>'}).join('');$('ct_sub').value=u;renderCerts()})
+  .catch(function(m){$('ct_out').innerHTML='<div class="empty">'+esc(m)+'</div>'})}
+$('ct_reload').onclick=function(){loadCerts(true)};['ct_cls','ct_sub','ct_q'].forEach(function(id){$(id).addEventListener('input',renderCerts)});
+function certObj(r){return {id:r.cert_id,time:r.time,'class':r['class'],no:r.no,name:r.name,subject_th:TH[r.subject]||r.subject,indicator:r.indicator,indicator_text:r.indicator_text,correct:r.correct,total:r.total,percent:r.percent}}
+function renderCerts(){if(!S.certs)return;var c=$('ct_cls').value,u=$('ct_sub').value,t=$('ct_q').value.trim();
+  var rows=S.certs.filter(function(r){return (!c||r['class']===c)&&(!u||r.subject===u)&&(!t||String(r.name).indexOf(t)>=0||String(r.indicator).indexOf(t)>=0)});
+  var who={};rows.forEach(function(r){who[r.student_id]=1});
+  $('ct_sum').innerHTML='เกียรติบัตร <b>'+rows.length+'</b> ใบ · นักเรียน <b>'+Object.keys(who).length+'</b> คน · ข้อมูลทั้งหมดอยู่ในแท็บ "เกียรติบัตร" ของ Google Sheet';
+  if(!rows.length){$('ct_out').innerHTML='<div class="empty">'+(S.certs.length?'ไม่พบตามที่เลือก':'ยังไม่มีนักเรียนได้รับเกียรติบัตร')+'</div>';return}
+  $('ct_out').innerHTML='<table class="tbl"><tr><th>วันที่ได้รับ</th><th>ชั้น</th><th>เลขที่</th><th>ชื่อ</th><th>วิชา</th><th>ตัวชี้วัด</th><th>คะแนน</th><th></th><th></th></tr>'+
+    rows.map(function(r){return '<tr><td>'+esc(r.time)+'</td><td>'+esc(r['class'])+'</td><td class="n">'+r.no+'</td><td>'+esc(r.name)+'</td><td>'+esc(TH[r.subject]||r.subject)+'</td><td title="'+esc(r.indicator_text)+'">'+esc(r.indicator)+'</td><td class="n">'+r.correct+'/'+r.total+'</td><td>'+pct(r.percent)+'</td><td style="white-space:nowrap"><button class="btn gray" style="min-height:30px;padding:3px 12px" data-v="'+esc(r.cert_id)+'">ดู / พิมพ์</button> <button class="linkdel" data-d="'+esc(r.cert_id)+'" title="ลบ">ลบ</button></td></tr>'}).join('')+'</table>';
+  [].forEach.call($('ct_out').querySelectorAll('[data-v]'),function(b){b.onclick=function(){var r=S.certs.find(function(x){return x.cert_id===b.dataset.v});if(window.OnetCert)OnetCert.open(certObj(r));else toast('โหลดระบบเกียรติบัตรไม่สำเร็จ',1)}});
+  [].forEach.call($('ct_out').querySelectorAll('[data-d]'),function(b){b.onclick=function(){var r=S.certs.find(function(x){return x.cert_id===b.dataset.d});
+    if(!confirm('ลบเกียรติบัตรตัวชี้วัด '+r.indicator+' ของ '+r.name+' ใช่ไหม?\n(ถ้านักเรียนทำผ่านอีกครั้งจะได้ใบใหม่)'))return;b.disabled=true;
+    api('certDelete',{id:r.cert_id}).then(function(){S.certs=S.certs.filter(function(x){return x!==r});renderCerts();toast('ลบเกียรติบัตรแล้ว')}).catch(function(m){b.disabled=false;toast(m,1)})}})}
 /* ---------- เล่มข้อสอบ ---------- */
 S.books=[];S.bkEdit=null;
 function fsize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
