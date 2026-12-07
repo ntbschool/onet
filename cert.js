@@ -108,41 +108,41 @@
     // หัวเรื่อง
     ctx.font = `600 74px ${HEAD}`;
     ctx.fillStyle = grad(ctx, CX - 200, CX + 200, "#1E3A8A", "#0891B2");
-    ctx.fillText("เกียรติบัตร", CX, 262);
+    ctx.fillText("เกียรติบัตร", CX, 254);
 
     // ป้ายแคปซูล วิชา
     const pill = `คลังข้อสอบ O-NET  ·  วิชา${c.subject_th || ""}`;
     ctx.font = `500 22px ${HEAD}`;
     const pw = ctx.measureText(pill).width + 56;
-    roundRect(ctx, CX - pw / 2, 312, pw, 40, 20);
+    roundRect(ctx, CX - pw / 2, 298, pw, 40, 20);
     ctx.fillStyle = grad(ctx, CX - pw / 2, CX + pw / 2, "#2563EB", "#14B8A6"); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(pill, CX, 333);
+    ctx.fillStyle = "#fff"; ctx.fillText(pill, CX, 319);
 
     // ให้ไว้เพื่อแสดงว่า + เส้นทองสองข้าง
     ctx.font = `400 25px ${BODY}`; ctx.fillStyle = SUB;
     const intro = "เกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า";
-    ctx.fillText(intro, CX, 398);
+    ctx.fillText(intro, CX, 376);
     const iw = ctx.measureText(intro).width / 2 + 18;
     ctx.strokeStyle = "#E3B341"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(CX - iw - 56, 400); ctx.lineTo(CX - iw, 400); ctx.moveTo(CX + iw, 400); ctx.lineTo(CX + iw + 56, 400); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CX - iw - 56, 378); ctx.lineTo(CX - iw, 378); ctx.moveTo(CX + iw, 378); ctx.lineTo(CX + iw + 56, 378); ctx.stroke();
 
     // ชื่อนักเรียน (จุดเด่นที่สุด)
     fitFont(ctx, 600, 60, HEAD, c.name, 820);
-    ctx.fillStyle = INK; ctx.fillText(c.name, CX, 470);
+    ctx.fillStyle = INK; ctx.fillText(c.name, CX, 442);
     ctx.fillStyle = grad(ctx, CX - 300, CX + 300, "#60A5FA", "#2DD4BF");
-    roundRect(ctx, CX - 300, 512, 600, 3.5, 1.75); ctx.fill();
+    roundRect(ctx, CX - 300, 482, 600, 3.5, 1.75); ctx.fill();
 
     ctx.font = `400 23px ${BODY}`; ctx.fillStyle = SUB;
-    ctx.fillText(`นักเรียนชั้น ${c.class} เลขที่ ${c.no}  ${SCHOOL}`, CX, 546);
+    ctx.fillText(`นักเรียนชั้น ${c.class} เลขที่ ${c.no}  ${SCHOOL}`, CX, 514);
 
     // ตัวชี้วัด
     ctx.font = `600 34px ${HEAD}`; ctx.fillStyle = BLUE;
-    ctx.fillText(`ผ่านเกณฑ์ตัวชี้วัด ${c.indicator}`, CX, 608);
+    ctx.fillText(`ผ่านเกณฑ์ตัวชี้วัด ${c.indicator}`, CX, 568);
     const itext = String(c.indicator_text || "").replace(/\s+/g, " ").trim();
     ctx.font = `400 23px ${BODY}`; ctx.fillStyle = INK;
     let lines = wrap(ctx, itext, 960, 9);
     if (lines.length > 2) { ctx.font = `400 20px ${BODY}`; lines = wrap(ctx, itext, 1010, 2); }
-    let y = 652;
+    let y = 608;
     lines.forEach((l) => { ctx.fillText(l, CX, y); y += 35; });
 
     // คะแนน
@@ -159,8 +159,8 @@
     ctx.fillText(`ให้ไว้ ณ วันที่ ${thaiDate(c.time)}`, CX, y + 50);
     const sy = 862;
     if (sign) {
-      const k = Math.min(240 / sign.width, 64 / sign.height);
-      ctx.drawImage(sign, CX - sign.width * k / 2, sy - 34 - sign.height * k, sign.width * k, sign.height * k);
+      const k = Math.min(220 / sign.width, 94 / sign.height);
+      ctx.drawImage(sign, CX - sign.width * k / 2 + 10, sy - 18 - sign.height * k, sign.width * k, sign.height * k);
     }
     ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
     ctx.beginPath(); ctx.moveTo(CX - 150, sy - 28); ctx.lineTo(CX + 150, sy - 28); ctx.stroke(); ctx.setLineDash([]);
