@@ -106,43 +106,41 @@
     const INK = "#1B1F4B", SUB = "#5B6386", BLUE = "#1D4ED8";
 
     // หัวเรื่อง
-    ctx.font = `600 74px ${HEAD}`;
+    ctx.font = `600 68px ${HEAD}`;
     ctx.fillStyle = grad(ctx, CX - 200, CX + 200, "#1E3A8A", "#0891B2");
-    ctx.fillText("เกียรติบัตร", CX, 254);
+    ctx.fillText("เกียรติบัตร", CX, 284);
 
     // ป้ายแคปซูล วิชา
     const pill = `คลังข้อสอบ O-NET  ·  วิชา${c.subject_th || ""}`;
     ctx.font = `500 22px ${HEAD}`;
     const pw = ctx.measureText(pill).width + 56;
-    roundRect(ctx, CX - pw / 2, 298, pw, 40, 20);
+    roundRect(ctx, CX - pw / 2, 322, pw, 40, 20);
     ctx.fillStyle = grad(ctx, CX - pw / 2, CX + pw / 2, "#2563EB", "#14B8A6"); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(pill, CX, 319);
+    ctx.fillStyle = "#fff"; ctx.fillText(pill, CX, 343);
 
     // ให้ไว้เพื่อแสดงว่า + เส้นทองสองข้าง
     ctx.font = `400 25px ${BODY}`; ctx.fillStyle = SUB;
     const intro = "เกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า";
-    ctx.fillText(intro, CX, 376);
+    ctx.fillText(intro, CX, 402);
     const iw = ctx.measureText(intro).width / 2 + 18;
     ctx.strokeStyle = "#E3B341"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(CX - iw - 56, 378); ctx.lineTo(CX - iw, 378); ctx.moveTo(CX + iw, 378); ctx.lineTo(CX + iw + 56, 378); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(CX - iw - 56, 404); ctx.lineTo(CX - iw, 404); ctx.moveTo(CX + iw, 404); ctx.lineTo(CX + iw + 56, 404); ctx.stroke();
 
     // ชื่อนักเรียน (จุดเด่นที่สุด)
-    fitFont(ctx, 600, 60, HEAD, c.name, 820);
-    ctx.fillStyle = INK; ctx.fillText(c.name, CX, 442);
-    ctx.fillStyle = grad(ctx, CX - 300, CX + 300, "#60A5FA", "#2DD4BF");
-    roundRect(ctx, CX - 300, 482, 600, 3.5, 1.75); ctx.fill();
+    fitFont(ctx, 600, 58, HEAD, c.name, 900);
+    ctx.fillStyle = INK; ctx.fillText(c.name, CX, 466);
+    ctx.fillStyle = grad(ctx, CX - 320, CX + 320, "#60A5FA", "#2DD4BF");
+    roundRect(ctx, CX - 320, 506, 640, 3.5, 1.75); ctx.fill();
 
-    ctx.font = `400 23px ${BODY}`; ctx.fillStyle = SUB;
-    ctx.fillText(`นักเรียนชั้น ${c.class} เลขที่ ${c.no}  ${SCHOOL}`, CX, 514);
 
     // ตัวชี้วัด
     ctx.font = `600 34px ${HEAD}`; ctx.fillStyle = BLUE;
-    ctx.fillText(`ผ่านเกณฑ์ตัวชี้วัด ${c.indicator}`, CX, 568);
+    ctx.fillText(`ผ่านเกณฑ์ตัวชี้วัด ${c.indicator}`, CX, 560);
     const itext = String(c.indicator_text || "").replace(/\s+/g, " ").trim();
     ctx.font = `400 23px ${BODY}`; ctx.fillStyle = INK;
     let lines = wrap(ctx, itext, 960, 9);
     if (lines.length > 2) { ctx.font = `400 20px ${BODY}`; lines = wrap(ctx, itext, 1010, 2); }
-    let y = 608;
+    let y = 602;
     lines.forEach((l) => { ctx.fillText(l, CX, y); y += 35; });
 
     // คะแนน
