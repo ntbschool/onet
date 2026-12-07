@@ -164,7 +164,6 @@
     ctx.beginPath(); ctx.moveTo(CX - 150, sy - 28); ctx.lineTo(CX + 150, sy - 28); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = `600 23px ${BODY}`; ctx.fillStyle = INK; ctx.fillText(`(${SIGNER.name})`, CX, sy);
     ctx.font = `400 19px ${BODY}`; ctx.fillStyle = SUB; ctx.fillText(SIGNER.role, CX, sy + 32);
-    if (c.id) { ctx.font = `400 13px ${BODY}`; ctx.fillStyle = "#94A3B8"; ctx.fillText(`เลขที่เกียรติบัตร ${c.id}`, CX, sy + 62); }
     return cv;
   }
 
