@@ -70,11 +70,11 @@
 
   /** วาดตรากลางวงกลมด้านบน: ใช้ img/cert/logo.png ถ้ามี ไม่งั้นวาดหมวกครุย */
   function drawEmblem(ctx, logo) {
-    const cx = 745, cy = 126, r = 66;
+    const cx = 745, cy = 126, r = logo ? 74 : 66;
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
     if (logo) {
-      const k = Math.min((r * 2 - 8) / logo.width, (r * 2 - 8) / logo.height);
+      const k = (r * 2 - 16) / logo.height; // โลโก้ทรงตั้ง มุมล่างเป็นพื้นขาว ตัดขอบวงกลมได้
       ctx.fillStyle = "#fff"; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
       ctx.drawImage(logo, cx - logo.width * k / 2, cy - logo.height * k / 2, logo.width * k, logo.height * k);
     } else {
