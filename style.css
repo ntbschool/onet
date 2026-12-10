@@ -398,3 +398,7 @@ a.row:active { background: #E5E5EA; }
 .ind-res .icon { font-size: 13px; font-weight: 700; color: #fff; }
 .ir-bar { width: 64px; height: 6px; border-radius: 3px; background: #E5E5EA; overflow: hidden; flex: none; }
 .ir-bar i { display: block; height: 100%; border-radius: 3px; }
+
+/* NT/RT: หัวข้อการสอบบนหน้าแรก + ปุ่มทดลองทำ */
+.exam-h b { color: var(--label, #000); font-weight: 600; }
+.sp-guest { margin-top: 14px; width: 100%; }

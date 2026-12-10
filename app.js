@@ -8,7 +8,18 @@
     { id: "science", name: "วิทยาศาสตร์", color: "#34C759", glyph: "⚗" },
     { id: "technology", name: "เทคโนโลยี", color: "#5856D6", glyph: "</>" },
     { id: "english", name: "ภาษาอังกฤษ", color: "#FF2D55", glyph: "A" },
+    // แบบทดสอบระดับชั้นอื่น
+    { id: "nt_thai", exam: "nt", name: "ภาษาไทย", color: "#FF9F0A", glyph: "ก" },
+    { id: "nt_math", exam: "nt", name: "คณิตศาสตร์", color: "#0A84FF", glyph: "∑" },
+    { id: "rt", exam: "rt", name: "การอ่านรู้เรื่อง", color: "#30B0C7", glyph: "📖" },
   ];
+  // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
+  const EXAMS = {
+    onet: { label: "O-NET ป.6", tag: "O-NET", classes: ["ป.4", "ป.5", "ป.6"], sub: "ข้อสอบจริงย้อนหลัง จัดเป็นชุดตามตัวชี้วัด" },
+    nt: { label: "NT ป.3", tag: "NT", classes: ["ป.3"], sub: "แบบทดสอบความสามารถพื้นฐานของผู้เรียนระดับชาติ ชั้น ป.3" },
+    rt: { label: "RT ป.1", tag: "RT", classes: ["ป.1"], sub: "แบบประเมินความสามารถด้านการอ่าน ชั้น ป.1" },
+  };
+  const examOf = (subj) => EXAMS[((SUBJECTS.find((s) => s.id === subj) || {}).exam) || "onet"];
   const DATA_V = 3; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
   const API_URL = "https://script.google.com/macros/s/AKfycbzlcHQZup5f79wzBBp7Yh9XouyRyxKXojVz3WHmHW-c0NXsArUgZabDI0PtKUnKL24V/exec"; // ฐานข้อมูล Google Sheet
   const SCHOOL = {
@@ -59,7 +70,7 @@
     navBack.hidden = !back;
     navBackLabel.textContent = backLabel;
     navBack.onclick = back ? () => go(back) : null;
-    document.title = title ? `${title} · O-NET ป.6` : "คลังข้อสอบ O-NET ป.6 · โรงเรียนบ้านโนนสว่างท่ากระบือ";
+    document.title = title ? `${title} · คลังข้อสอบ` : "คลังข้อสอบ O-NET · NT · RT · โรงเรียนบ้านโนนสว่างท่ากระบือ";
   }
 
   function toast(msg) {
@@ -90,7 +101,7 @@
     return setCache[id];
   }
   const isSet = (code) => String(code).startsWith("set:");
-  const srcLabel = (q) => (q.year ? `O-NET ${q.year}` + (String(q.id).startsWith("new-") || !q.no ? "" : ` · ข้อ ${q.no}`) : "ข้อสอบจากครู");
+  const srcLabel = (q, subj) => (q.year ? `${examOf(subj).tag} ${q.year}` + (String(q.id).startsWith("new-") || !q.no ? "" : ` · ข้อ ${q.no}`) : "ข้อสอบจากครู");
   let yearRange = "2561–2568";
   // ตัวชี้วัด หรือ ชุดข้อสอบ ที่ครูจัด (code ขึ้นต้นด้วย set:)
   async function getGroup(subj, code) {
@@ -128,7 +139,10 @@
     return studentsP;
   }
   const stuLabel = (st) => (st ? `${st.class} เลขที่ ${st.no} ${st.first}` : "");
-  function pickStudent() {
+  /** เลือกชื่อนักเรียน — subj กำหนดชั้นที่เลือกได้ (O-NET ป.4–6, NT ป.3, RT ป.1)
+   *  ถ้าชั้นนั้นยังไม่มีรายชื่อ ให้ "ทดลองทำ" ได้ (คืน {guest:true} ไม่บันทึกคะแนน) */
+  function pickStudent(subj) {
+    const only = subj ? examOf(subj).classes : null;
     return new Promise((resolve) => {
       const body = h("div", { class: "sp-body" });
       const title = h("h3", {}, "เลือกชั้นเรียน");
@@ -155,8 +169,13 @@
           h("button", { class: "btn tinted sp-cancel", onclick: () => close(null) }, "ยกเลิก")));
       body.append(h("div", { class: "sp-wait" }, "กำลังโหลดรายชื่อ…"));
       document.body.append(overlay);
-      loadStudents().then((d) => {
-        if (!d.classes.length) body.replaceChildren(h("div", { class: "sp-wait" }, "ยังไม่มีรายชื่อนักเรียน ให้ครูเพิ่มที่หน้าครู"));
+      loadStudents().then((d0) => {
+        const d = only ? { classes: d0.classes.filter((c) => only.includes(c.class)) } : d0;
+        if (!d.classes.length) {
+          title.textContent = "ยังไม่มีรายชื่อนักเรียน"; sub.textContent = "";
+          body.replaceChildren(h("div", { class: "sp-wait" }, `ยังไม่มีรายชื่อนักเรียนชั้น ${only ? only.join(", ") : ""} ให้ครูเพิ่มที่หน้าครู`),
+            only ? h("button", { class: "btn sp-guest", onclick: () => close({ guest: true, id: "", class: only[0], no: 0, first: "ผู้ทดลอง" }) }, "ทดลองทำ (ไม่บันทึกคะแนน)") : null);
+        } else if (d.classes.length === 1) showNames(d, d.classes[0]);
         else showClasses(d);
       }).catch(() => body.replaceChildren(h("div", { class: "sp-wait" }, "โหลดรายชื่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่")));
     });
@@ -301,22 +320,23 @@
         h("div", { class: "school-name" }, SCHOOL.name),
         h("div", { class: "school-en" }, SCHOOL.nameEn),
         h("div", { class: "school-org" }, SCHOOL.org)),
-      h("h1", { class: "large-title home-title" }, "คลังข้อสอบ O-NET ป.6"),
-      h("p", { class: "subtitle" }, `ฝึกทำข้อสอบ O-NET ย้อนหลัง ${yrs.length || ""} ปี จัดเป็นชุดตามตัวชี้วัด พร้อมเฉลยและคำอธิบายทุกข้อ`),
+      h("h1", { class: "large-title home-title" }, "คลังข้อสอบ O-NET · NT · RT"),
+      h("p", { class: "subtitle" }, `ฝึกทำข้อสอบ O-NET ป.6 ย้อนหลัง ${yrs.length || ""} ปี และแนวข้อสอบ NT ป.3 · RT ป.1 จัดเป็นชุดตามตัวชี้วัด พร้อมเฉลยและคำอธิบายทุกข้อ`),
       h("div", { class: "stats-row" },
         h("div", { class: "stat-tile" }, h("b", {}, yrs.length || "-"), h("span", {}, "ปีการศึกษา", h("br"), yearRange)),
-        h("div", { class: "stat-tile" }, h("b", {}, "5"), h("span", {}, "รายวิชา", h("br"), "ตามหลักสูตร")),
+        h("div", { class: "stat-tile" }, h("b", {}, SUBJECTS.length), h("span", {}, "รายวิชา", h("br"), "O-NET · NT · RT")),
         h("div", { class: "stat-tile accent" }, h("b", {}, ready), h("span", {}, "ข้อ", h("br"), "พร้อมฝึกแล้ว"))),
-      h("div", { class: "section-header" }, "เลือกวิชา"),
-      h("div", { class: "subject-grid" }, SUBJECTS.map((s) => {
-        const on = enabled[s.id];
-        const n = on && on.sets ? on.sets.reduce((a, t) => a + t.count, 0) : 0;
-        const ns = on && on.sets ? on.sets.length : 0;
-        return h("button", { class: `subject-tile${on && ns ? "" : " off"}`, disabled: !(on && ns), style: `--c:${s.color}`, onclick: () => go(`#/s/${s.id}`) },
-          h("span", { class: "icon big" }, s.glyph),
-          h("span", { class: "st-name" }, s.name),
-          h("span", { class: "st-sub" }, on && ns ? `${ns} ชุด · ${n} ข้อ` : "เร็ว ๆ นี้"));
-      })),
+      ["onet", "nt", "rt"].map((ex) => [
+        h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), " · ", EXAMS[ex].sub),
+        h("div", { class: "subject-grid" }, SUBJECTS.filter((s) => (s.exam || "onet") === ex).map((s) => {
+          const on = enabled[s.id];
+          const n = on && on.sets ? on.sets.reduce((a, t) => a + t.count, 0) : 0;
+          const ns = on && on.sets ? on.sets.length : 0;
+          return h("button", { class: `subject-tile${on && ns ? "" : " off"}`, disabled: !(on && ns), style: `--c:${s.color}`, onclick: () => go(`#/s/${s.id}`) },
+            h("span", { class: "icon big" }, s.glyph),
+            h("span", { class: "st-name" }, s.name),
+            h("span", { class: "st-sub" }, on && ns ? `${ns} ชุด · ${n} ข้อ` : "เร็ว ๆ นี้"));
+        }))]).flat(),
       h("button", { class: "cert-cta", onclick: () => go("#/c") },
         h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
         h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `ทำชุดข้อสอบให้ถูก ${CERT_PASS}% ขึ้นไปในตัวชี้วัดไหน รับเกียรติบัตรตัวชี้วัดนั้นทันที`)),
@@ -367,7 +387,7 @@
     const ind = await getGroup(subj, code);
     if (!ind) return go(`#/s/${subj}`);
     setNav({ title: groupLabel(ind, code), back: `#/s/${subj}`, backLabel: meta.name });
-    const years = Object.entries(ind.count_by_year).filter(([, c]) => c);
+    const years = Object.entries(ind.count_by_year).filter(([y, c]) => c && y);
     let shuffle = false;
     const run = loadRun(subj, code);
     const checked = run ? Object.values(run.answers).filter((a) => a.checked).length : 0;
@@ -376,22 +396,22 @@
     const segBtn = (label, val) => h("button", { "aria-pressed": String(shuffle === val), onclick: (e) => {
       shuffle = val; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", "true");
     } }, label);
-    seg.append(segBtn("เรียงตามปี", false), segBtn("สุ่มลำดับ", true));
+    seg.append(segBtn(examOf(subj).tag === "O-NET" ? "เรียงตามปี" : "เรียงตามลำดับ", false), segBtn("สุ่มลำดับ", true));
 
     const start = async () => {
-      const student = await pickStudent();
+      const student = await pickStudent(subj);
       if (!student) return;
-      saveRun(subj, code, newRun(ind, { shuffle, student }));
+      saveRun(subj, code, newRun(ind, { shuffle, student: student.guest ? null : student }));
       go(`#/q/${subj}/${enc(code)}/0`);
     };
     const playGame = async () => {
-      const student = await pickStudent();
+      const student = await pickStudent(subj);
       if (!student) return;
       sessionStorage.setItem("onet_game_stu", JSON.stringify(student));
       go(`#/g/${subj}/${enc(code)}`);
     };
     const resume = async () => {
-      if (!run.student) { const st = await pickStudent(); if (!st) return; run.student = st; saveRun(subj, code, run); }
+      if (!run.student) { const st = await pickStudent(subj); if (!st) return; run.student = st.guest ? null : st; saveRun(subj, code, run); }
       go(`#/q/${subj}/${enc(code)}/${firstUnchecked(run)}`);
     };
     render(
@@ -400,7 +420,7 @@
         h("h2", {}, ind.text),
         h("div", { class: "stats" },
           h("div", { class: "stat" }, h("b", {}, ind.questions.length), h("span", {}, "ข้อ")),
-          h("div", { class: "stat" }, h("b", {}, years.length), h("span", {}, "ปีที่ออกสอบ")))),
+          years.length ? h("div", { class: "stat" }, h("b", {}, years.length), h("span", {}, "ปีที่ออกสอบ")) : h("div", { class: "stat" }, h("b", {}, examOf(subj).tag), h("span", {}, examOf(subj).label.split(" ")[1] || "")))),
       h("div", { class: "section-header" }, "ลำดับข้อ"),
       seg,
       h("div", { class: "btn-row" },
@@ -414,7 +434,7 @@
       checked === (run && run.order.length)
         ? h("div", { class: "btn-row" }, h("button", { class: "btn tinted", onclick: () => go(`#/r/${subj}/${enc(code)}`) }, "ดูผลครั้งล่าสุด"))
         : null,
-      h("p", { class: "section-footer" }, "ข้อสอบและเฉลยจาก สทศ. · การจับคู่ตัวชี้วัดและคำอธิบายจัดทำโดยครู เพื่อใช้ฝึกในโรงเรียน"),
+      h("p", { class: "section-footer" }, examOf(subj).tag === "O-NET" ? "ข้อสอบและเฉลยจาก สทศ. · การจับคู่ตัวชี้วัดและคำอธิบายจัดทำโดยครู เพื่อใช้ฝึกในโรงเรียน" : `แนวข้อสอบ ${examOf(subj).label} · ข้อสอบ เฉลย และคำอธิบายจัดทำโดยครู เพื่อใช้ฝึกในโรงเรียน`),
       footer(),
     );
   }
@@ -547,7 +567,7 @@
     const text = (q.text || "").replace(/\[รูป\]/g, "");
     card.append(...[
       h("div", { class: "q-meta" },
-        h("span", { class: "tag year" }, srcLabel(q)),
+        h("span", { class: "tag year" }, srcLabel(q, subj)),
         h("span", { class: "tag ind" }, q.indicator_main),
         (q.indicator_other || []).map((c) => h("span", { class: "tag type" }, c)),
         h("span", { class: "tag type" }, TYPE_TH[q.type] || q.type)),
@@ -640,7 +660,7 @@
         const ok = run.answers[id] && run.answers[id].correct;
         return h("button", { class: "row", onclick: () => go(`#/q/${subj}/${enc(code)}/${k}`) },
           h("span", { class: "icon", style: `background:${ok ? "#34C759" : "#FF3B30"}` }, ok ? "✓" : "✕"),
-          h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ข้อ ${k + 1}`), h("div", { class: "row-sub" }, srcLabel(q))),
+          h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ข้อ ${k + 1}`), h("div", { class: "row-sub" }, srcLabel(q, subj))),
           chevron());
       })),
       footer(),
@@ -658,10 +678,10 @@
     render(box);
     let student = null;
     try { student = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
-    if (!student) { student = await pickStudent(); if (!student) return go(`#/i/${subj}/${enc(code)}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
+    if (!student) { student = await pickStudent(subj); if (!student) return go(`#/i/${subj}/${enc(code)}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
     const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
-    window.OnetGame.start(box, { questions: ind.questions, title, student: stuLabel(student), onExit: () => go(`#/i/${subj}/${enc(code)}`),
-      onFinish: (r) => postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
+    window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/i/${subj}/${enc(code)}`),
+      onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, seconds: r.seconds }) });
   }
 
