@@ -475,7 +475,7 @@ $('save').onclick=function(){
   if(o.type==='numeric'&&isNaN(parseFloat(o.answer)))return toast('ใส่คำตอบเป็นตัวเลข',1);
   if(o.type==='tf_multi'&&!o.statements)return toast('ใส่ข้อย่อยอย่างน้อย 1 ข้อ',1);
   o.id=q.id;o.subject=q.subject;if(q.id){o._loaded_at=String(q.updated_at||'');o._loaded_by=String(q.updated_by||'')}
-  $('save').disabled=true;$('save').textContent='กำลังบันทึกและสร้างเสียงอ่าน…';
+  $('save').disabled=true;$('save').textContent='กำลังบันทึก…';
   run('saveQuestion',o).then(function(saved){
     var i=S.qs.findIndex(function(x){return x.id===saved.id});if(i>=0)S.qs[i]=saved;else S.qs.push(saved);
     S.cur=null;$('ed').classList.remove('on');renderFilters();renderList();
