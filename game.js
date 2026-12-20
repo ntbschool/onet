@@ -284,6 +284,7 @@
         const dist = stage.offsetWidth * .75, dur = 1500, from = S.offset;
         monEl.style.transform = `translateX(${dist}px)`; monEl.style.opacity = "1";
         heroEl.classList.add("walking");
+        const cycle = heroEl.querySelector(".p-walk0") ? ["walk0", "walk1", "walk2"] : WALK_CYCLE; // ตัวที่มีท่าเคลื่อนไหวใหม่ใช้ท่ายืนเดิมตอนเดิน
         let lastStep = 0;
         await new Promise((done) => {
           const t0 = performance.now();
@@ -293,7 +294,7 @@
             S.offset = from + dist * e; scroll(S.offset);
             monEl.style.transform = `translateX(${dist * (1 - e)}px)`;
             if (now - lastStep > 260) { SFX.step(); lastStep = now; }
-            setPose(WALK_CYCLE[Math.floor(Math.max(0, now - t0) / 140) % WALK_CYCLE.length]);
+            setPose(cycle[Math.floor(Math.max(0, now - t0) / 140) % cycle.length]);
             k < 1 ? requestAnimationFrame(tick) : done();
           };
           requestAnimationFrame(tick);

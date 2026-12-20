@@ -41,10 +41,11 @@ window.HERO_ART = (() => {
   };
   const POSE_NAMES = ["idle", "walk1", "walk2", "windup", "slash", "hurt"];
   /* ท่าเคลื่อนไหวจาก AutoSprite (2026-12-20): แถบภาพหลายเฟรม · พิกัดอยู่ในหน่วยเดียวกับ POSES
-     idle วนตลอด (ใช้ตอนเดินและโดนตีด้วย ให้ขนาด/ลายเส้นตรงกันทั้งเกม) · strike เล่นครั้งเดียวตอน windup→slash
+     idle วนตลอด (ใช้ตอนโดนตีด้วย) · strike เล่นครั้งเดียวตอน windup→slash
+     ท่าเดิน (walk1/walk2) ยังใช้ภาพเดิม ขยาย oldScale เท่าจากเท้า ให้สูงเท่าภาพใหม่
      ขยาย 1.12 เท่าจากเท้า ให้ตัวโตใกล้เคียงตัวละครอื่น */
   const ANIM = {
-    knight: { v: 1, idle: { n: 25, fps: 12, loop: true, x: 23.8, y: -33.5, w: 208.0, h: 287.7, poses: ["idle", "walk1", "walk2", "hurt"] },
+    knight: { v: 1, oldScale: 1.0, idle: { n: 25, fps: 12, loop: true, x: 23.8, y: -33.5, w: 208.0, h: 287.7, poses: ["idle", "hurt"] },
       strike: { n: 22, fps: 20, loop: false, x: 30.5, y: -63.4, w: 386.0, h: 319.4, poses: ["windup", "slash"] } },
   };
   let clipN = 0;
@@ -71,8 +72,11 @@ window.HERO_ART = (() => {
     return `<svg class="hero-svg posed" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 <ellipse cx="${P.ax}" cy="${P.h - 4}" rx="${P.w * .26}" ry="6" fill="rgba(0,0,0,.22)"/>
 <g class="bob" style="transform-origin:${P.ax}px ${P.h}px">${POSE_NAMES.filter((n) => !(ANIM[id] && (ANIM[id].idle.poses.includes(n) || ANIM[id].strike.poses.includes(n))))
-  .map((n) => `<image class="pose p-${n}" href="img/hero/${id}_p_${n}.png?v=${P.v}" width="${P.w}" height="${P.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}${
-  ANIM[id] ? animLayer(id, "idle", ANIM[id].idle) + animLayer(id, "strike", ANIM[id].strike) : ""}</g></svg>`;
+  .map((n) => { const k = (ANIM[id] && ANIM[id].oldScale) || 1;
+    return `<image class="pose p-${n}" href="img/hero/${id}_p_${n}.png?v=${P.v}" x="${P.ax - P.ax * k}" y="${P.h - P.h * k}" width="${P.w * k}" height="${P.h * k}"${n === "idle" ? "" : ' style="display:none"'}/>`; }).join("")}${
+  ANIM[id] ? (() => { const k = ANIM[id].oldScale || 1; // ท่ายืนเดิมไว้เป็นก้าวที่ 3 ตอนเดิน (walk0) ไม่ให้สลับลายเส้นระหว่างเดิน
+    return `<image class="pose p-walk0" href="img/hero/${id}_p_idle.png?v=${P.v}" x="${P.ax - P.ax * k}" y="${P.h - P.h * k}" width="${P.w * k}" height="${P.h * k}" style="display:none"/>`; })()
+    + animLayer(id, "idle", ANIM[id].idle) + animLayer(id, "strike", ANIM[id].strike) : ""}</g></svg>`;
   }
   function svg(id) {
     if (POSES[id]) return posedSVG(id);
