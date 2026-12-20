@@ -181,7 +181,7 @@
 .idle .g-mon.art .m-body.m-fly { animation: g-float 1.6s ease-in-out infinite; }
 .g-mon.art:has(.m-fly) { bottom: 26%; }
 .g-heroes { grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 620px) { .g-heroes { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 620px) { .g-heroes { grid-template-columns: repeat(5, 1fr); } }
 body:has(.navbar.compact) .g-stage { top: calc(34px + var(--safe-top)); }
 .g-qrow { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
 .g-qrow .g-qtext { flex: 1; min-width: 0; margin-bottom: 0; }

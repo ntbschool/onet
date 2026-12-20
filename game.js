@@ -21,6 +21,7 @@
         hat: '<path d="M31 41a21 21 0 0 1 42-3q-10-7-23-4q-9 2-19 7z" fill="#5A3825"/><path d="M33 33q19-10 39 0" stroke="#FF2D55" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="36" cy="32" r="4" fill="#FFD60A"/>',
         chest: '<circle cx="51" cy="74" r="4" fill="#FFD60A"/>' } },
     { id: "thai", name: "นักรบไทยน้อย", tag: "กล้าหาญ ใจสู้", c: null },
+    { id: "astro", name: "นักบินอวกาศน้อย", tag: "ช่างสงสัย ชอบค้นหา", c: null },
   ];
 
   function heroSVG(h) {
