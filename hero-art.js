@@ -41,15 +41,16 @@ window.HERO_ART = (() => {
   };
   const POSE_NAMES = ["idle", "walk1", "walk2", "windup", "slash", "hurt"];
   /* ท่าเคลื่อนไหวจาก AutoSprite (2026-12-20): แถบภาพหลายเฟรม · พิกัดอยู่ในหน่วยเดียวกับ POSES
-     idle วนตลอด · strike เล่นครั้งเดียวตอนท่า windup→slash แล้วค้างเฟรมสุดท้าย */
+     idle วนตลอด (ใช้ตอนเดินและโดนตีด้วย ให้ขนาด/ลายเส้นตรงกันทั้งเกม) · strike เล่นครั้งเดียวตอน windup→slash
+     ขยาย 1.12 เท่าจากเท้า ให้ตัวโตใกล้เคียงตัวละครอื่น */
   const ANIM = {
-    knight: { v: 1, idle: { n: 25, fps: 12, loop: true, x: 33.8, y: -3.0, w: 185.7, h: 256.9, poses: ["idle"] },
-      strike: { n: 22, fps: 20, loop: false, x: 39.8, y: -29.7, w: 344.6, h: 285.2, poses: ["windup", "slash"] } },
+    knight: { v: 1, idle: { n: 25, fps: 12, loop: true, x: 23.8, y: -33.5, w: 208.0, h: 287.7, poses: ["idle", "walk1", "walk2", "hurt"] },
+      strike: { n: 22, fps: 20, loop: false, x: 30.5, y: -63.4, w: 386.0, h: 319.4, poses: ["windup", "slash"] } },
   };
   let clipN = 0;
   function animLayer(id, name, A) {
     const c = `hc${++clipN}`;
-    return `<g class="pose hero-anim ${A.poses.map((p) => "p-" + p).join(" ")}" data-n="${A.n}" data-fps="${A.fps}" data-loop="${A.loop ? 1 : 0}" data-x="${A.x}" data-w="${A.w}"${A.poses.includes("idle") ? "" : ' style="display:none"'}>
+    return `<g class="pose hero-anim ${A.poses.map((p) => "p-" + p).join(" ")}" data-n="${A.n}" data-fps="${A.fps}" data-loop="${A.loop ? 1 : 0}" data-x="${A.x}" data-w="${A.w}"${A.poses[0] === "idle" ? "" : ' style="display:none"'}>
 <clipPath id="${c}"><rect x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}"/></clipPath>
 <image clip-path="url(#${c})" href="img/hero/${id}_a_${name}.png?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w * A.n}" height="${A.h}" preserveAspectRatio="none"/></g>`;
   }

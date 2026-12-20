@@ -293,7 +293,7 @@
             S.offset = from + dist * e; scroll(S.offset);
             monEl.style.transform = `translateX(${dist * (1 - e)}px)`;
             if (now - lastStep > 260) { SFX.step(); lastStep = now; }
-            setPose(WALK_CYCLE[Math.floor((now - t0) / 140) % WALK_CYCLE.length]);
+            setPose(WALK_CYCLE[Math.floor(Math.max(0, now - t0) / 140) % WALK_CYCLE.length]);
             k < 1 ? requestAnimationFrame(tick) : done();
           };
           requestAnimationFrame(tick);
