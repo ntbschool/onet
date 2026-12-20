@@ -40,11 +40,38 @@ window.HERO_ART = (() => {
     thai: { w: 248, h: 253, ax: 125, v: 3 },
   };
   const POSE_NAMES = ["idle", "walk1", "walk2", "windup", "slash", "hurt"];
+  /* ท่าเคลื่อนไหวจาก AutoSprite (2026-12-20): แถบภาพหลายเฟรม · พิกัดอยู่ในหน่วยเดียวกับ POSES
+     idle วนตลอด · strike เล่นครั้งเดียวตอนท่า windup→slash แล้วค้างเฟรมสุดท้าย */
+  const ANIM = {
+    knight: { v: 1, idle: { n: 25, fps: 12, loop: true, x: 33.8, y: -3.0, w: 185.7, h: 256.9, poses: ["idle"] },
+      strike: { n: 22, fps: 20, loop: false, x: 39.8, y: -29.7, w: 344.6, h: 285.2, poses: ["windup", "slash"] } },
+  };
+  let clipN = 0;
+  function animLayer(id, name, A) {
+    const c = `hc${++clipN}`;
+    return `<g class="pose hero-anim ${A.poses.map((p) => "p-" + p).join(" ")}" data-n="${A.n}" data-fps="${A.fps}" data-loop="${A.loop ? 1 : 0}" data-x="${A.x}" data-w="${A.w}"${A.poses.includes("idle") ? "" : ' style="display:none"'}>
+<clipPath id="${c}"><rect x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}"/></clipPath>
+<image clip-path="url(#${c})" href="img/hero/${id}_a_${name}.png?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w * A.n}" height="${A.h}" preserveAspectRatio="none"/></g>`;
+  }
+  // ตัวเดินเฟรม: กลุ่มที่มองเห็นเริ่มนับเวลาเมื่อปรากฏ · ซ่อนแล้วรีเซ็ต
+  function tick(now) {
+    document.querySelectorAll(".hero-anim").forEach((g) => {
+      if (g.style.display === "none") { g._t0 = 0; return; }
+      if (!g._t0) g._t0 = now;
+      const n = +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps);
+      const k = g.dataset.loop === "1" ? f % n : Math.min(f, n - 1);
+      if (g._k !== k) { g._k = k; g.lastElementChild.setAttribute("x", +g.dataset.x - k * +g.dataset.w); }
+    });
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
   function posedSVG(id) {
     const P = POSES[id];
     return `<svg class="hero-svg posed" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 <ellipse cx="${P.ax}" cy="${P.h - 4}" rx="${P.w * .26}" ry="6" fill="rgba(0,0,0,.22)"/>
-<g class="bob" style="transform-origin:${P.ax}px ${P.h}px">${POSE_NAMES.map((n) => `<image class="pose p-${n}" href="img/hero/${id}_p_${n}.png?v=${P.v}" width="${P.w}" height="${P.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}</g></svg>`;
+<g class="bob" style="transform-origin:${P.ax}px ${P.h}px">${POSE_NAMES.filter((n) => !(ANIM[id] && (ANIM[id].idle.poses.includes(n) || ANIM[id].strike.poses.includes(n))))
+  .map((n) => `<image class="pose p-${n}" href="img/hero/${id}_p_${n}.png?v=${P.v}" width="${P.w}" height="${P.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}${
+  ANIM[id] ? animLayer(id, "idle", ANIM[id].idle) + animLayer(id, "strike", ANIM[id].strike) : ""}</g></svg>`;
   }
   function svg(id) {
     if (POSES[id]) return posedSVG(id);
