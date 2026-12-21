@@ -1,4 +1,4 @@
-/* คลังข้อสอบ O-NET ป.6 — หน้าฝึกทำข้อสอบ (นักเรียนเลือกชั้น/ชื่อก่อนสอบ แล้วบันทึกคะแนนลง Google Sheet) */
+/* คลังข้อสอบ O-NET ป.6 — ฝึกทำข้อสอบแบบเกมอย่างเดียว (นักเรียนเลือกชั้น/ชื่อก่อนเล่น แล้วบันทึกคะแนนลง Google Sheet) */
 (() => {
   "use strict";
 
@@ -32,7 +32,6 @@
     facebook: "https://www.facebook.com/n.tb.school",
   };
   const SCHOOL_ICON = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M24 8 4 18l20 10 20-10L24 8z" fill="#fff"/><path d="M11 22v9c0 3.5 6 7 13 7s13-3.5 13-7v-9l-13 6.5L11 22z" fill="#fff" opacity=".85"/><path d="M42 19v11" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="32" r="2.4" fill="#FFD60A"/></svg>';
-  const TYPE_TH = { mc: "ปรนัย 4 ตัวเลือก", numeric: "ระบายตัวเลข", tf_multi: "ใช่/ไม่ใช่", order: "เรียงคำ", essay: "อัตนัย" };
 
   const app = document.getElementById("app");
   const navbar = document.getElementById("navbar");
@@ -101,7 +100,6 @@
     return setCache[id];
   }
   const isSet = (code) => String(code).startsWith("set:");
-  const srcLabel = (q, subj) => (q.year ? `${examOf(subj).tag} ${q.year}` + (String(q.id).startsWith("new-") || !q.no ? "" : ` · ข้อ ${q.no}`) : "ข้อสอบจากครู");
   let yearRange = "2561–2568";
   // ตัวชี้วัด หรือ ชุดข้อสอบ ที่ครูจัด (code ขึ้นต้นด้วย set:)
   async function getGroup(subj, code) {
@@ -119,20 +117,8 @@
   }
   const subjMeta = (id) => SUBJECTS.find((s) => s.id === id);
 
-  // ---------- progress (เก็บในเครื่องเท่านั้น) ----------
-  const key = (subj, code) => `onet:${subj}:${code}`;
-  const loadRun = (subj, code) => { try { return JSON.parse(sessionStorage.getItem(key(subj, code))); } catch { return null; } };
-  const saveRun = (subj, code, run) => sessionStorage.setItem(key(subj, code), JSON.stringify(run));
-
   const runId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
-  function newRun(ind, { shuffle = false, only = null, student = null } = {}) {
-    let order = ind.questions.map((q) => q.id);
-    if (only) order = order.filter((id) => only.includes(id));
-    if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    return { order, answers: {}, shuffle, student, rid: runId(), started: Date.now() };
-  }
-
-  // ---------- เลือกชั้น / เลือกชื่อ ก่อนเริ่มสอบทุกครั้ง ----------
+  // ---------- เลือกชั้น / เลือกชื่อ ก่อนเริ่มเล่นทุกครั้ง ----------
   let studentsP = null;
   function loadStudents() {
     if (!studentsP) studentsP = fromApi("action=students").catch((e) => { studentsP = null; throw e; });
@@ -174,7 +160,7 @@
         if (!d.classes.length) {
           title.textContent = "ยังไม่มีรายชื่อนักเรียน"; sub.textContent = "";
           body.replaceChildren(h("div", { class: "sp-wait" }, `ยังไม่มีรายชื่อนักเรียนชั้น ${only ? only.join(", ") : ""} ให้ครูเพิ่มที่หน้าครู`),
-            only ? h("button", { class: "btn sp-guest", onclick: () => close({ guest: true, id: "", class: only[0], no: 0, first: "ผู้ทดลอง" }) }, "ทดลองทำ (ไม่บันทึกคะแนน)") : null);
+            only ? h("button", { class: "btn sp-guest", onclick: () => close({ guest: true, id: "", class: only[0], no: 0, first: "ผู้ทดลอง" }) }, "ทดลองเล่น (ไม่บันทึกคะแนน)") : null);
         } else if (d.classes.length === 1) showNames(d, d.classes[0]);
         else showClasses(d);
       }).catch(() => body.replaceChildren(h("div", { class: "sp-wait" }, "โหลดรายชื่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่")));
@@ -261,21 +247,22 @@
     h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ตัวชี้วัด ${c.indicator}`), h("div", { class: "row-sub" }, certSub(c))),
     chevron());
 
-  /** ผลรายตัวชี้วัดของรอบนี้ (นับเฉพาะเมื่อทำครบทั้งชุด) */
-  function indicatorResults(ind, run) {
-    const per = {};
-    ind.questions.forEach((q) => {
-      const k = q.indicator_main || ""; if (!k) return;
-      const o = per[k] || (per[k] = { code: k, total: 0, correct: 0 });
-      o.total++; if (run.answers[q.id] && run.answers[q.id].correct) o.correct++;
-    });
-    return Object.values(per).sort((a, b) => a.code.localeCompare(b.code, "th", { numeric: true }));
+  /** กล่องเกียรติบัตรที่ได้จากรอบนี้ (แสดงในหน้าจบเกม) */
+  function certBox(cs, student) {
+    if (!cs || !cs.length) return null;
+    const nNew = cs.filter((c) => c.isNew).length;
+    return h("div", { class: "cert-win" },
+      h("div", { class: "cw-head" }, h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
+        h("div", {}, h("b", {}, nNew ? `ยินดีด้วย! ได้รับเกียรติบัตร ${nNew} ใบ` : "ผ่านเกณฑ์อีกครั้ง!"),
+          h("span", {}, nNew ? `${student.first} ทำได้ ${CERT_PASS}% ขึ้นไปในตัวชี้วัดต่อไปนี้` : "ตัวชี้วัดนี้ได้เกียรติบัตรไปแล้ว ดูซ้ำได้"))),
+      cs.map((c) => h("button", { class: "cw-item", onclick: () => openCert(c) },
+        h("span", { class: "cw-code" }, c.indicator), h("span", { class: "cw-pct" }, `${c.percent}%`), c.isNew ? h("span", { class: "cw-new" }, "ใหม่") : null, h("span", { class: "cw-go" }, "ดูเกียรติบัตร ›"))));
   }
 
   async function screenCerts() {
     setNav({ title: "เกียรติบัตรของฉัน", back: "#/", backLabel: "หน้าแรก" });
     const box = h("div");
-    const how = h("p", { class: "section-footer" }, `วิธีได้รับ: ทำชุดข้อสอบให้ครบทั้งชุด ตัวชี้วัดที่มีอย่างน้อย ${CERT_MIN} ข้อในชุด และทำถูก ${CERT_PASS}% ขึ้นไป จะได้เกียรติบัตรของตัวชี้วัดนั้นทันที (โหมดเกมไม่นับ)`);
+    const how = h("p", { class: "section-footer" }, `วิธีได้รับ: เล่นเกมให้ชนะบอสใหญ่ ตัวชี้วัดที่ได้ตอบอย่างน้อย ${CERT_MIN} ข้อในรอบนั้น และตอบถูกตั้งแต่ครั้งแรก ${CERT_PASS}% ขึ้นไป จะได้เกียรติบัตรของตัวชี้วัดนั้นทันที`);
     const show = async (st) => {
       if (!st) return go("#/");
       box.replaceChildren(h("div", { class: "sp-wait" }, "กำลังโหลดเกียรติบัตร…"));
@@ -288,7 +275,7 @@
           list.length
             ? [h("div", { class: "section-header" }, `ได้รับแล้ว ${list.length} ใบ`), h("div", { class: "group" }, list.map(certRow)),
               h("p", { class: "section-footer" }, "แตะเพื่อดู บันทึกรูป หรือพิมพ์เกียรติบัตร")]
-            : h("div", { class: "q-card empty-cert" }, h("div", { class: "cc-medal big" }, "🏅"), h("h3", {}, "ยังไม่มีเกียรติบัตร"), h("p", {}, "ลองทำชุดข้อสอบให้ได้ 80% ขึ้นไป แล้วกลับมาดูที่นี่นะ"),
+            : h("div", { class: "q-card empty-cert" }, h("div", { class: "cc-medal big" }, "🏅"), h("h3", {}, "ยังไม่มีเกียรติบัตร"), h("p", {}, "ลองเล่นเกมให้ชนะบอสและตอบถูก 80% ขึ้นไป แล้วกลับมาดูที่นี่นะ"),
               h("button", { class: "btn", onclick: () => go("#/") }, "ไปเลือกวิชา")),
           how);
       } catch (err) {
@@ -321,7 +308,7 @@
         h("div", { class: "school-en" }, SCHOOL.nameEn),
         h("div", { class: "school-org" }, SCHOOL.org)),
       h("h1", { class: "large-title home-title" }, "คลังข้อสอบ O-NET · NT · RT"),
-      h("p", { class: "subtitle" }, `ฝึกทำข้อสอบ O-NET ป.6 ย้อนหลัง ${yrs.length || ""} ปี และแนวข้อสอบ NT ป.3 · RT ป.1 จัดเป็นชุดตามตัวชี้วัด พร้อมเฉลยและคำอธิบายทุกข้อ`),
+      h("p", { class: "subtitle" }, `ฝึกข้อสอบแบบเกมผจญภัย O-NET ป.6 ย้อนหลัง ${yrs.length || ""} ปี และแนวข้อสอบ NT ป.3 · RT ป.1 จัดเป็นชุดตามตัวชี้วัด ตอบผิดมีเฉลยและคำอธิบายให้ทันที`),
       h("div", { class: "stats-row" },
         h("div", { class: "stat-tile" }, h("b", {}, yrs.length || "-"), h("span", {}, "ปีการศึกษา", h("br"), yearRange)),
         h("div", { class: "stat-tile" }, h("b", {}, SUBJECTS.length), h("span", {}, "รายวิชา", h("br"), "O-NET · NT · RT")),
@@ -339,15 +326,15 @@
         }))]).flat(),
       h("button", { class: "cert-cta", onclick: () => go("#/c") },
         h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
-        h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `ทำชุดข้อสอบให้ถูก ${CERT_PASS}% ขึ้นไปในตัวชี้วัดไหน รับเกียรติบัตรตัวชี้วัดนั้นทันที`)),
+        h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `ชนะบอสและตอบถูก ${CERT_PASS}% ขึ้นไปในตัวชี้วัดไหน รับเกียรติบัตรตัวชี้วัดนั้นทันที`)),
         chevron()),
       (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
         h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
       h("div", { class: "section-header" }, "วิธีใช้"),
       h("div", { class: "steps" },
-        [["1", "เลือกวิชาและชุดข้อสอบ"], ["2", "เลือกชั้นและชื่อ แล้วทำข้อสอบ"], ["3", "อ่านคำอธิบาย แล้วฝึกข้อที่ผิดซ้ำ"]]
+        [["1", "เลือกวิชาและชุดข้อสอบ"], ["2", "เลือกชั้น ชื่อ และตัวละคร"], ["3", "ตอบถูกเพื่อฟันสัตว์ประหลาด ชนะบอสใหญ่"]]
           .map(([n, t]) => h("div", { class: "step" }, h("span", { class: "step-n" }, n), h("span", {}, t)))),
-      h("p", { class: "section-footer" }, "ก่อนเริ่มสอบ เลือกชั้นและชื่อของตัวเอง ระบบจะบันทึกคะแนนให้ครูดู"),
+      h("p", { class: "section-footer" }, "ก่อนเริ่มเล่น เลือกชั้นและชื่อของตัวเอง ระบบจะบันทึกคะแนนให้ครูดู"),
       h("div", { class: "section-header" }, "ข้อมูลโรงเรียน"),
       h("div", { class: "group" },
         infoRow(svg('<path d="M3 10 12 4l9 6M5 10v9h14v-9M10 19v-5h4v5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>'), "#5856D6", "สังกัด", SCHOOL.orgFull),
@@ -356,6 +343,14 @@
         infoRow(svg('<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H8v4h2v7h4v-7h3l1-4h-4V8z" fill="#fff"/>'), "#1877F2", "Facebook", "n.tb.school", SCHOOL.facebook)),
       footer(),
     );
+  }
+
+  /** เลือกชื่อทุกครั้งก่อนเล่น (เครื่องใช้ร่วมกัน) */
+  async function playSet(subj, code) {
+    const student = await pickStudent(subj);
+    if (!student) return;
+    sessionStorage.setItem("onet_game_stu", JSON.stringify(student));
+    go(`#/g/${subj}/${enc(code)}`);
   }
 
   async function screenSubject(subj) {
@@ -369,300 +364,13 @@
       h("p", { class: "subtitle" }, (s.sets || []).length ? `${s.sets.length} ชุดข้อสอบที่เปิดให้ฝึก` : "ยังไม่มีชุดข้อสอบที่เปิดให้ฝึก"),
       (s.sets || []).length ? h("div", { class: "ind-grid" }, s.sets.map((t) => {
         const code = "set:" + t.id;
-        const run = loadRun(subj, code);
-        const done = run ? Object.values(run.answers).filter((a) => a.checked).length : 0;
-        return h("button", { class: "ind-tile set-tile", style: `--c:${meta.color}`, onclick: () => go(`#/i/${subj}/${enc(code)}`), "aria-label": `${t.title} ${t.count} ข้อ` },
-          h("span", { class: "ind-top" }, h("span", { class: "icon big" }, t.count), done ? h("span", { class: "ind-done" }, `ทำแล้ว ${done}/${run.order.length}`) : null),
+        return h("button", { class: "ind-tile set-tile", style: `--c:${meta.color}`, onclick: () => playSet(subj, code), "aria-label": `เล่น ${t.title} ${t.count} ข้อ` },
+          h("span", { class: "ind-top" }, h("span", { class: "icon big" }, t.count)),
           h("span", { class: "ind-name" }, t.title),
           t.description ? h("span", { class: "ind-code" }, t.description) : null,
-          h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, `${t.count} ข้อ`)));
+          h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, "⚔️ เริ่มเล่น")));
       })) : null,
       (idx.books || []).filter((b) => b.subject === subj).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books.filter((b) => b.subject === subj), false)] : null,
-      footer(),
-    );
-  }
-
-  async function screenIndicator(subj, code) {
-    const meta = subjMeta(subj);
-    const ind = await getGroup(subj, code);
-    if (!ind) return go(`#/s/${subj}`);
-    setNav({ title: groupLabel(ind, code), back: `#/s/${subj}`, backLabel: meta.name });
-    const years = Object.entries(ind.count_by_year).filter(([y, c]) => c && y);
-    let shuffle = false;
-    const run = loadRun(subj, code);
-    const checked = run ? Object.values(run.answers).filter((a) => a.checked).length : 0;
-
-    const seg = h("div", { class: "segmented", role: "group", "aria-label": "ลำดับข้อ" });
-    const segBtn = (label, val) => h("button", { "aria-pressed": String(shuffle === val), onclick: (e) => {
-      shuffle = val; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", "true");
-    } }, label);
-    seg.append(segBtn(examOf(subj).tag === "O-NET" ? "เรียงตามปี" : "เรียงตามลำดับ", false), segBtn("สุ่มลำดับ", true));
-
-    const start = async () => {
-      const student = await pickStudent(subj);
-      if (!student) return;
-      saveRun(subj, code, newRun(ind, { shuffle, student: student.guest ? null : student }));
-      go(`#/q/${subj}/${enc(code)}/0`);
-    };
-    const playGame = async () => {
-      const student = await pickStudent(subj);
-      if (!student) return;
-      sessionStorage.setItem("onet_game_stu", JSON.stringify(student));
-      go(`#/g/${subj}/${enc(code)}`);
-    };
-    const resume = async () => {
-      if (!run.student) { const st = await pickStudent(subj); if (!st) return; run.student = st.guest ? null : st; saveRun(subj, code, run); }
-      go(`#/q/${subj}/${enc(code)}/${firstUnchecked(run)}`);
-    };
-    render(
-      h("div", { class: "hero" },
-        h("div", { class: "code" }, ind.isSet ? "ชุดข้อสอบ · " + ind.questions.length + " ข้อ" : `ตัวชี้วัด ${code}`),
-        h("h2", {}, ind.text),
-        h("div", { class: "stats" },
-          h("div", { class: "stat" }, h("b", {}, ind.questions.length), h("span", {}, "ข้อ")),
-          years.length ? h("div", { class: "stat" }, h("b", {}, years.length), h("span", {}, "ปีที่ออกสอบ")) : h("div", { class: "stat" }, h("b", {}, examOf(subj).tag), h("span", {}, examOf(subj).label.split(" ")[1] || "")))),
-      h("div", { class: "section-header" }, "ลำดับข้อ"),
-      seg,
-      h("div", { class: "btn-row" },
-        h("button", { class: "btn", onclick: start }, checked ? "เริ่มใหม่" : "เริ่มทำข้อสอบ")),
-      window.OnetGame && ind.questions.filter(window.OnetGame.SCORABLE).length >= 2
-        ? h("div", { class: "btn-row" }, h("button", { class: "btn game-btn", onclick: playGame }, "⚔️ เล่นโหมดเกม"))
-        : null,
-      checked && checked < run.order.length
-        ? h("div", { class: "btn-row" }, h("button", { class: "btn tinted", onclick: resume }, `ทำต่อ (${checked}/${run.order.length})${run.student ? " · " + run.student.first : ""}`))
-        : null,
-      checked === (run && run.order.length)
-        ? h("div", { class: "btn-row" }, h("button", { class: "btn tinted", onclick: () => go(`#/r/${subj}/${enc(code)}`) }, "ดูผลครั้งล่าสุด"))
-        : null,
-      h("p", { class: "section-footer" }, examOf(subj).tag === "O-NET" ? "ข้อสอบและเฉลยจาก สทศ. · การจับคู่ตัวชี้วัดและคำอธิบายจัดทำโดยครู เพื่อใช้ฝึกในโรงเรียน" : `แนวข้อสอบ ${examOf(subj).label} · ข้อสอบ เฉลย และคำอธิบายจัดทำโดยครู เพื่อใช้ฝึกในโรงเรียน`),
-      footer(),
-    );
-  }
-  const firstUnchecked = (run) => Math.max(0, run.order.findIndex((id) => !(run.answers[id] && run.answers[id].checked)));
-
-  async function screenQuestion(subj, code, i) {
-    const ind = await getGroup(subj, code);
-    if (!ind) return go(`#/s/${subj}`);
-    let run = loadRun(subj, code);
-    if (!run) { run = newRun(ind); saveRun(subj, code, run); }
-    i = Math.min(Math.max(0, i), run.order.length - 1);
-    const q = ind.questions.find((x) => x.id === run.order[i]);
-    const n = run.order.length;
-    const st = run.answers[q.id] || (run.answers[q.id] = { value: null, checked: false, correct: false });
-    setNav({ title: `ข้อ ${i + 1}`, back: `#/i/${subj}/${enc(code)}`, backLabel: groupLabel(ind, code), right: `${i + 1}/${n}`, always: true });
-
-    const isLast = i === n - 1;
-    const nextBtn = h("button", { class: "btn" });
-    const card = h("article", { class: "q-card" });
-    const answerArea = h("div");
-    const fbArea = h("div");
-
-    function renderAnswerArea() {
-      answerArea.replaceChildren();
-      if (q.type === "mc") {
-        const correct = Array.isArray(q.answer) ? q.answer : [q.answer];
-        answerArea.append(h("div", { class: "choices", role: "radiogroup", "aria-label": "ตัวเลือก" }, q.choices.map((c, k) => {
-          const no = k + 1;
-          let cls = "choice";
-          if (st.checked) { if (correct.includes(no)) cls += " correct"; else if (st.value === no) cls += " wrong"; }
-          else if (st.value === no) cls += " selected";
-          return h("div", { class: "choice-row" }, h("button", { class: cls, role: "radio", "aria-checked": String(st.value === no), disabled: st.checked,
-            onclick: () => { st.value = no; saveRun(subj, code, run); renderAnswerArea(); updateButton(); } },
-          h("span", { class: "num" }, no), h("span", { html: c })), spk(q, "c" + no, c));
-        })));
-      } else if (q.type === "numeric") {
-        const input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", placeholder: "พิมพ์คำตอบ",
-          "aria-label": "คำตอบเป็นตัวเลข", value: st.value ?? "", disabled: st.checked,
-          class: st.checked ? (st.correct ? "correct" : "wrong") : "",
-          oninput: (e) => { st.value = e.target.value; saveRun(subj, code, run); updateButton(); },
-          onkeydown: (e) => { if (e.key === "Enter" && !st.checked && String(st.value || "").trim()) check(); } });
-        answerArea.append(h("div", { class: "numeric" }, h("label", {}, "คำตอบ (ตัวเลข)"), input));
-        if (!st.checked) setTimeout(() => window.matchMedia("(pointer:fine)").matches && input.focus(), 50);
-      } else if (q.type === "tf_multi") {
-        const vals = Array.isArray(st.value) ? st.value : (st.value = q.statements.map(() => null));
-        answerArea.append(h("div", { class: "choices" }, q.statements.map((s, k) => {
-          const seg = (label, v) => {
-            let cls = "tfb";
-            if (st.checked) { if (q.answer[k] === v) cls += " correct"; else if (vals[k] === v) cls += " wrong"; }
-            else if (vals[k] === v) cls += " selected";
-            return h("button", { class: cls, disabled: st.checked, "aria-pressed": String(vals[k] === v),
-              onclick: () => { vals[k] = v; saveRun(subj, code, run); renderAnswerArea(); updateButton(); } }, label);
-          };
-          return h("div", { class: "tfrow" }, h("div", { class: "tftext", html: s }), h("div", { class: "tfseg" }, seg("ใช่", true), seg("ไม่ใช่", false)));
-        })));
-      } else {
-        answerArea.append(h("p", { class: "row-sub" }, "ข้อนี้ไม่ตรวจอัตโนมัติ กด “ดูเฉลย” เพื่อดูแนวคำตอบ"));
-      }
-    }
-
-    function answerLabel() {
-      if (q.type === "mc") return Array.isArray(q.answer) ? (q.answer.length === 4 ? "ให้คะแนนทุกตัวเลือก" : `ข้อ ${q.answer.join(", ")}`) : `ข้อ ${q.answer}`;
-      if (q.type === "numeric") return String(q.answer);
-      if (q.type === "tf_multi") return q.answer.map((v, k) => `${k + 1}) ${v ? "ใช่" : "ไม่ใช่"}`).join("  ");
-      return "";
-    }
-    const isScored = () => q.type === "mc" || q.type === "numeric" || q.type === "tf_multi";
-    const isReady = () => q.type === "tf_multi" ? Array.isArray(st.value) && st.value.every((v) => v !== null) : String(st.value ?? "").trim() !== "";
-
-    function renderFeedback() {
-      fbArea.replaceChildren();
-      if (!st.checked) return;
-      const scored = isScored();
-      const ok = st.correct;
-      fbArea.append(h("div", { class: `feedback ${scored ? (ok ? "ok" : "no") : "ok"}` },
-        scored ? h("div", { class: "head" }, ok ? "✓ ถูกต้อง" : "✕ ยังไม่ถูก") : null,
-        scored && !ok ? h("div", { class: "answer" }, `คำตอบที่ถูก: ${answerLabel()}`) : null,
-        q.answer_note ? h("div", { class: "answer" }, q.answer_note) : null,
-        h("div", { class: "explain" }, h("h4", {}, q.type === "essay" ? "แนวคำตอบ" : "คำอธิบาย"), h("p", {}, q.explanation || "—"))));
-    }
-
-    function check() {
-      if (q.type === "mc") {
-        const correct = Array.isArray(q.answer) ? q.answer : [q.answer];
-        st.correct = correct.includes(st.value);
-      } else if (q.type === "numeric") {
-        const raw = String(st.value || "").replace(/[๐-๙]/g, (d) => "๐๑๒๓๔๕๖๗๘๙".indexOf(d)).replace(/[^\d.\-]/g, "");
-        const v = /^-?\d*\.?\d+$/.test(raw) ? parseFloat(raw) : NaN;
-        st.correct = !Number.isNaN(v) && Math.abs(v - Number(q.answer)) < 1e-9;
-      } else if (q.type === "tf_multi") {
-        st.correct = q.answer.every((v, k) => st.value[k] === v);
-      } else st.correct = false;
-      st.checked = true;
-      saveRun(subj, code, run);
-      renderAnswerArea(); renderFeedback(); updateButton(); renderDots();
-      fbArea.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    function updateButton() {
-      const scored = isScored();
-      if (!st.checked) {
-        nextBtn.textContent = scored ? "ตรวจคำตอบ" : "ดูเฉลย";
-        nextBtn.className = "btn";
-        nextBtn.disabled = scored && !isReady();
-        nextBtn.onclick = check;
-      } else {
-        nextBtn.disabled = false;
-        nextBtn.className = isLast ? "btn green" : "btn";
-        nextBtn.textContent = isLast ? "ดูผลคะแนน" : "ข้อถัดไป";
-        nextBtn.onclick = () => {
-          if (!isLast) return go(`#/q/${subj}/${enc(code)}/${i + 1}`);
-          const left = run.order.filter((id) => !(run.answers[id] && run.answers[id].checked)).length;
-          if (left) { toast(`ยังเหลืออีก ${left} ข้อที่ยังไม่ได้ตรวจ`); return go(`#/q/${subj}/${enc(code)}/${firstUnchecked(run)}`); }
-          go(`#/r/${subj}/${enc(code)}`);
-        };
-      }
-    }
-
-    const dots = h("nav", { class: "dots", "aria-label": "เลือกข้อ" });
-    function renderDots() {
-      dots.replaceChildren(...run.order.map((id, k) => {
-        const a = run.answers[id];
-        let cls = "dot";
-        if (a && a.checked) cls += a.correct ? " ok" : " no";
-        if (k === i) cls += " cur";
-        return h("button", { class: cls, "aria-label": `ข้อ ${k + 1}`, "aria-current": k === i ? "true" : null, onclick: () => go(`#/q/${subj}/${enc(code)}/${k}`) }, k + 1);
-      }));
-    }
-
-    const text = (q.text || "").replace(/\[รูป\]/g, "");
-    card.append(...[
-      h("div", { class: "q-meta" },
-        h("span", { class: "tag year" }, srcLabel(q, subj)),
-        h("span", { class: "tag ind" }, q.indicator_main),
-        (q.indicator_other || []).map((c) => h("span", { class: "tag type" }, c)),
-        h("span", { class: "tag type" }, TYPE_TH[q.type] || q.type)),
-      h("div", { class: "q-num" }, `ข้อ ${i + 1} จาก ${n}`, run.student ? h("span", { class: "q-who" }, "👤 " + stuLabel(run.student)) : null),
-      q.passage ? h("div", { class: "explain", style: "margin:0 0 12px" }, h("h4", {}, "อ่านข้อความต่อไปนี้"), h("p", { html: q.passage.replace(/\[รูป\]/g, "") })) : null,
-      h("div", { class: "q-text-row" }, h("div", { class: "q-text", html: text }), spk(q, "q", text)),
-      (q.figures || []).map((src) => h("img", { class: "q-fig", src, alt: "รูปประกอบโจทย์", loading: "lazy" })),
-      answerArea,
-      fbArea,
-      h("div", { class: "btn-row" },
-        i > 0 ? h("button", { class: "btn tinted btn-prev", onclick: () => go(`#/q/${subj}/${enc(code)}/${i - 1}`) }, "ก่อนหน้า") : null,
-        nextBtn),
-    ].flat().filter(Boolean));
-    renderAnswerArea(); renderFeedback(); updateButton(); renderDots();
-    window.OnetSpeak && OnetSpeak.prefetch(q);
-    render(
-      h("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": n, "aria-valuenow": i + 1 }, h("i", { style: `width:${((i + 1) / n) * 100}%` })),
-      card, dots,
-    );
-  }
-
-  async function screenResult(subj, code) {
-    const ind = await getGroup(subj, code);
-    const run = loadRun(subj, code);
-    if (!ind || !run) return go(`#/i/${subj}/${enc(code)}`);
-    setNav({ title: "ผลคะแนน", back: `#/i/${subj}/${enc(code)}`, backLabel: groupLabel(ind, code), always: true });
-    const n = run.order.length;
-    const right = run.order.filter((id) => run.answers[id] && run.answers[id].correct).length;
-    const pct = n ? right / n : 0;
-    const wrongIds = run.order.filter((id) => !(run.answers[id] && run.answers[id].correct));
-    const msg = pct === 1 ? "ยอดเยี่ยม! ถูกทุกข้อ" : pct >= .7 ? "เก่งมาก!" : pct >= .5 ? "ดีแล้ว ฝึกอีกนิด" : "ไม่เป็นไร ลองทบทวนคำอธิบายแล้วทำใหม่";
-    const color = pct >= .7 ? "#34C759" : pct >= .5 ? "#FF9500" : "#FF3B30";
-    const R = 70, C = 2 * Math.PI * R;
-    const ring = h("div", { class: "ring", html:
-      `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true"><circle cx="84" cy="84" r="${R}" fill="none" stroke="#E5E5EA" stroke-width="14"/><circle class="fg" cx="84" cy="84" r="${R}" fill="none" stroke="${color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>` },
-    h("div", { class: "val" }, h("b", {}, `${right}/${n}`), h("span", {}, `${Math.round(pct * 100)}%`)));
-    requestAnimationFrame(() => requestAnimationFrame(() => { ring.querySelector(".fg").style.strokeDashoffset = C * (1 - pct); }));
-
-    const restart = (only) => { saveRun(subj, code, newRun(ind, { shuffle: run.shuffle, only, student: run.student })); go(`#/q/${subj}/${enc(code)}/0`); };
-    const saveBox = h("div", { class: "save-box" });
-    const doSave = async () => {
-      if (!run.student) { saveBox.replaceChildren("รอบนี้ไม่ได้เลือกชื่อ จึงไม่ได้บันทึกคะแนน"); return; }
-      if (run.saved) { saveBox.className = "save-box ok"; saveBox.replaceChildren(`✓ บันทึกคะแนนของ ${stuLabel(run.student)} แล้ว`); showCerts(); return; }
-      saveBox.className = "save-box"; saveBox.replaceChildren(`กำลังบันทึกคะแนนของ ${stuLabel(run.student)}…`);
-      try {
-        await postScore({ run_id: run.rid || runId(), student_id: run.student.id, subject: subj, group: code, group_title: ind.isSet ? ind.text : `${code} ${ind.text || ""}`.trim(),
-          mode: "normal", score: right, total: n, wrong: wrongIds, qids: run.order, seconds: run.started ? (Date.now() - run.started) / 1000 : 0 })
-          .then((d) => { run.certs = (d && d.certs) || []; });
-        run.saved = true; saveRun(subj, code, run); doSave();
-      } catch (err) {
-        saveBox.className = "save-box no";
-        saveBox.replaceChildren(`บันทึกคะแนนไม่สำเร็จ (${err.message === "Failed to fetch" ? "เชื่อมต่อไม่ได้" : err.message}) `, h("button", { class: "linkbtn", onclick: doSave }, "ลองอีกครั้ง"));
-      }
-    };
-    // เกียรติบัตรที่ได้ในรอบนี้ + ผลรายตัวชี้วัด (เฉพาะรอบที่ทำครบทั้งชุด)
-    const certBox = h("div");
-    const full = ind.isSet && ind.questions.every((q) => run.order.includes(q.id));
-    function showCerts() {
-      const cs = run.certs || [];
-      if (!cs.length) { certBox.replaceChildren(); return; }
-      const nNew = cs.filter((c) => c.isNew).length;
-      certBox.replaceChildren(h("div", { class: "cert-win" },
-        h("div", { class: "cw-head" }, h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
-          h("div", {}, h("b", {}, nNew ? `ยินดีด้วย! ได้รับเกียรติบัตร ${nNew} ใบ` : "ผ่านเกณฑ์อีกครั้ง!"),
-            h("span", {}, nNew ? `${run.student.first} ทำได้ ${CERT_PASS}% ขึ้นไปในตัวชี้วัดต่อไปนี้` : "ตัวชี้วัดนี้ได้เกียรติบัตรไปแล้ว ดูซ้ำได้"))),
-        cs.map((c) => h("button", { class: "cw-item", onclick: () => openCert(c) },
-          h("span", { class: "cw-code" }, c.indicator), h("span", { class: "cw-pct" }, `${c.percent}%`), c.isNew ? h("span", { class: "cw-new" }, "ใหม่") : null, h("span", { class: "cw-go" }, "ดูเกียรติบัตร ›")))));
-    }
-    const indRes = full ? indicatorResults(ind, run) : [];
-    doSave();
-    render(
-      h("div", { class: "q-card result" }, ring, h("h2", {}, msg), h("p", {}, ind.isSet ? ind.text : `ตัวชี้วัด ${code}`), saveBox,
-        h("div", { class: "btn-row" },
-          wrongIds.length && wrongIds.length < n ? h("button", { class: "btn tinted", onclick: () => restart(wrongIds) }, `ทำข้อที่ผิด (${wrongIds.length})`) : null,
-          h("button", { class: "btn", onclick: () => restart(null) }, "ทำใหม่ทั้งหมด"))),
-      certBox,
-      indRes.length ? [h("div", { class: "section-header" }, "ผลรายตัวชี้วัด"),
-        h("div", { class: "group" }, indRes.map((o) => {
-          const p = Math.round(o.correct / o.total * 100), ok = o.total >= CERT_MIN && p >= CERT_PASS;
-          return h("div", { class: "row ind-res" },
-            h("span", { class: "icon", style: `background:${ok ? "#F5B82E" : p >= 50 ? "#FF9500" : "#8E8E93"}` }, ok ? "🏅" : `${p}`),
-            h("span", { class: "row-body" }, h("div", { class: "row-title" }, o.code),
-              h("div", { class: "row-sub" }, `ถูก ${o.correct}/${o.total} ข้อ (${p}%)` + (ok ? " · ผ่านเกณฑ์" : o.total < CERT_MIN ? ` · มีน้อยกว่า ${CERT_MIN} ข้อ ยังไม่ออกเกียรติบัตร` : ` · อีกนิด! ต้องได้ ${CERT_PASS}%`))),
-            h("span", { class: "ir-bar" }, h("i", { style: `width:${p}%;background:${ok ? "#34C759" : "#FF9500"}` })));
-        })),
-        run.student ? null : h("p", { class: "section-footer" }, "รอบนี้ไม่ได้เลือกชื่อ จึงไม่ได้รับเกียรติบัตร")] : null,
-      h("div", { class: "section-header" }, "ทบทวนรายข้อ"),
-      h("div", { class: "group" }, run.order.map((id, k) => {
-        const q = ind.questions.find((x) => x.id === id);
-        const ok = run.answers[id] && run.answers[id].correct;
-        return h("button", { class: "row", onclick: () => go(`#/q/${subj}/${enc(code)}/${k}`) },
-          h("span", { class: "icon", style: `background:${ok ? "#34C759" : "#FF3B30"}` }, ok ? "✓" : "✕"),
-          h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ข้อ ${k + 1}`), h("div", { class: "row-sub" }, srcLabel(q, subj))),
-          chevron());
-      })),
       footer(),
     );
   }
@@ -673,20 +381,20 @@
   async function screenGame(subj, code) {
     const ind = await getGroup(subj, code);
     if (!ind) return go(`#/s/${subj}`);
-    setNav({ title: "โหมดเกม", back: `#/i/${subj}/${enc(code)}`, backLabel: "ออก", always: true, compact: true });
+    setNav({ title: "โหมดเกม", back: `#/s/${subj}`, backLabel: "ออก", always: true, compact: true });
     const box = h("div");
     render(box);
     let student = null;
     try { student = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
-    if (!student) { student = await pickStudent(subj); if (!student) return go(`#/i/${subj}/${enc(code)}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
+    if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
     const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
-    window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/i/${subj}/${enc(code)}`),
+    window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
-        score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, seconds: r.seconds }) });
+        score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
+        .then((d) => ({ saved: true, node: certBox(d && d.certs, student) })) });
   }
 
   // ---------- router ----------
-  const spk = (q, key, text) => (window.OnetSpeak ? OnetSpeak.button(q, key, text) : null);
   if (window.OnetSpeak) OnetSpeak.setApi(API_URL);
 
   async function route() {
@@ -694,9 +402,7 @@
     const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
     try {
       if (parts[0] === "s") await screenSubject(parts[1]);
-      else if (parts[0] === "i") await screenIndicator(parts[1], parts[2]);
-      else if (parts[0] === "q") await screenQuestion(parts[1], parts[2], parseInt(parts[3], 10) || 0);
-      else if (parts[0] === "r") await screenResult(parts[1], parts[2]);
+      else if (["i", "q", "r"].includes(parts[0]) && subjMeta(parts[1])) location.replace(`#/s/${parts[1]}`); // ลิงก์เก่าของโหมดทำข้อสอบธรรมดา
       else if (parts[0] === "g") await screenGame(parts[1], parts[2]);
       else if (parts[0] === "c") await screenCerts();
       else await screenHome();

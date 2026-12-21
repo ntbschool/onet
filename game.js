@@ -125,7 +125,7 @@
     const questions = (opts.questions || []).filter(SCORABLE);
     root.classList.add("game");
     if (questions.length < 2) {
-      root.innerHTML = '<div class="g-empty">ตัวชี้วัดนี้มีข้อสอบที่เล่นในโหมดเกมได้ไม่ถึง 2 ข้อ</div>';
+      root.innerHTML = '<div class="g-empty">ชุดนี้มีข้อสอบที่เล่นในโหมดเกมได้ไม่ถึง 2 ข้อ</div>';
       return;
     }
     const alive = () => root.isConnected;
@@ -160,7 +160,7 @@
     /* ---------- หน้าเล่น ---------- */
     function play(normalCount, bossHp) {
       const hero = HEROES.find((x) => x.id === heroId);
-      const S = { hearts: 3, stage: 0, total: normalCount + 1, hp: 1, maxHp: 1, correct: 0, answered: 0, wrongIds: [], t0: Date.now(),
+      const S = { hearts: 3, stage: 0, total: normalCount + 1, hp: 1, maxHp: 1, correct: 0, answered: 0, wrongIds: [], asked: [], t0: Date.now(),
         pool: shuffle(questions), missed: [], offset: 0, busy: false };
       root.innerHTML = "";
       const stage = el("div", "g-stage idle");
@@ -389,6 +389,7 @@
 
       async function resolve(q, ok, card) {
         S.answered++;
+        if (!S.asked.includes(q.id)) S.asked.push(q.id);
         if (ok) {
           S.correct++;
           popText("ถูกต้อง! ✨", "good", heroEl);
@@ -422,8 +423,11 @@
         if (win) setPose("windup");
         const stars = win ? S.hearts : 0;
         const saveNote = el("div", "g-save", opts.onFinish && S.answered ? "กำลังบันทึกคะแนน…" : "");
-        if (opts.onFinish && S.answered) Promise.resolve(opts.onFinish({ win, correct: S.correct, answered: S.answered, wrong: S.wrongIds, seconds: (Date.now() - S.t0) / 1000 }))
-          .then(() => { saveNote.textContent = `✓ บันทึกคะแนนของ ${opts.student || "นักเรียน"} แล้ว`; }, () => { saveNote.textContent = "บันทึกคะแนนไม่สำเร็จ (เชื่อมต่อไม่ได้)"; });
+        if (opts.onFinish && S.answered) Promise.resolve(opts.onFinish({ win, correct: S.correct, answered: S.answered, wrong: S.wrongIds, asked: S.asked, seconds: (Date.now() - S.t0) / 1000 }))
+          .then((r) => {
+            saveNote.textContent = r && r.saved === false ? "ทดลองเล่น ไม่ได้บันทึกคะแนน" : `✓ บันทึกคะแนนของ ${opts.student || "นักเรียน"} แล้ว`;
+            if (r && r.node) saveNote.after(r.node);
+          }, () => { saveNote.textContent = "บันทึกคะแนนไม่สำเร็จ (เชื่อมต่อไม่ได้)"; });
         panel.innerHTML = "";
         const box = el("div", "g-end " + (win ? "win" : "lose"), `
           <div class="g-end-icon">${win ? "🏆" : "💫"}</div>
@@ -432,7 +436,7 @@
           <div class="g-score"><div><b>${S.correct}</b><span>ตอบถูก</span></div><div><b>${S.answered}</b><span>ตอบทั้งหมด</span></div><div><b>${S.answered ? Math.round(S.correct / S.answered * 100) : 0}%</b><span>ความแม่นยำ</span></div></div>`);
         const again = el("button", "g-btn big", "เล่นอีกครั้ง"); again.onclick = () => play(normalCount, bossHp);
         const change = el("button", "g-btn tinted", "เปลี่ยนตัวละคร"); change.onclick = screenSelect;
-        const back = el("button", "g-btn plain", "กลับหน้าตัวชี้วัด"); back.onclick = () => opts.onExit && opts.onExit();
+        const back = el("button", "g-btn plain", "เลือกชุดอื่น"); back.onclick = () => opts.onExit && opts.onExit();
         box.append(saveNote, again, change, back);
         panel.append(box);
         box.scrollIntoView({ behavior: "smooth", block: "nearest" });
