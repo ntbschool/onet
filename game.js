@@ -76,15 +76,6 @@
     <rect x="10" y="86" width="22" height="36" rx="11" fill="#6B2D9C"/><path d="M8 120l4 8 4-6 4 6 4-6 4 6 2-8" fill="#F2E6C9"/>
     ${jaw(54, 96, 52)}</g></svg>`;
 
-  /* ---------------- ฉากหลัง ---------------- */
-  const svgUrl = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
-  const BG = {
-    clouds: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="200"><g fill="#fff" opacity=".9"><ellipse cx="80" cy="50" rx="44" ry="16"/><ellipse cx="108" cy="40" rx="28" ry="16"/><ellipse cx="340" cy="80" rx="54" ry="14"/><ellipse cx="370" cy="70" rx="30" ry="14"/></g></svg>'),
-    far: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200"><path d="M0 200V130L70 60l50 50 70-80 80 80 60-50 70 60 80-40v180z" fill="#A9C1E8"/><path d="M70 60l18 18-14-2-10 8-10-6zM190 30l24 24-16-4-10 10-12-10-12 4zM330 50l18 18-12-2-8 8-10-8z" fill="#fff"/></svg>'),
-    mid: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><path d="M0 200V120q60-40 120-10t120 0 120 0v90z" fill="#7BC67E"/><g><rect x="58" y="96" width="8" height="30" fill="#7A5230"/><circle cx="62" cy="88" r="20" fill="#3E9B4F"/><rect x="238" y="102" width="8" height="26" fill="#7A5230"/><circle cx="242" cy="94" r="16" fill="#4CAF50"/><circle cx="300" cy="118" r="10" fill="#4CAF50"/></g></svg>'),
-    ground: svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="80"><rect width="160" height="80" fill="#B9844F"/><rect width="160" height="14" fill="#5DBB46"/><path d="M0 14q10 8 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0v4H0z" fill="#4AA336"/><ellipse cx="40" cy="44" rx="8" ry="4" fill="#9C6B3B"/><ellipse cx="120" cy="60" rx="6" ry="3" fill="#9C6B3B"/><ellipse cx="90" cy="34" rx="3" ry="2" fill="#9C6B3B"/></svg>'),
-  };
-
   /* ---------------- เสียง (สังเคราะห์ ไม่ใช้ไฟล์) ---------------- */
   let actx = null;
   const muted = () => localStorage.getItem("onet_game_mute") === "1";
@@ -164,7 +155,7 @@
         pool: shuffle(questions), missed: [], offset: 0, busy: false };
       root.innerHTML = "";
       const stage = el("div", "g-stage idle");
-      const layers = ["sky", "clouds", "far", "mid", "ground"].map((k) => { const d = el("div", "g-layer g-" + k); if (BG[k]) d.style.backgroundImage = BG[k]; stage.append(d); return d; });
+      const layers = ["sky", "clouds", "far", "mid", "ground", "motes"].map((k) => { const d = el("div", "g-layer g-" + k); stage.append(d); return d; });
       const [, lClouds, lFar, lMid, lGround] = layers;
       const heroEl = el("div", "g-hero", heroSVG(hero));
       const think = el("div", "g-think", "<i></i><i></i><i></i>");
