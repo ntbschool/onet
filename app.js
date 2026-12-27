@@ -13,6 +13,16 @@
     { id: "nt_math", exam: "nt", name: "คณิตศาสตร์", color: "#0A84FF", glyph: "∑" },
     { id: "rt", exam: "rt", name: "การอ่านรู้เรื่อง", color: "#30B0C7", glyph: "📖" },
   ];
+  // หน้าตาการ์ดแต่ละวิชา: สีไล่ a→b, ขอบล่าง d, มอนสเตอร์ประจำวิชา
+  const LOOK = {
+    thai: ["#F0741D", "#C24A05", "#8F3403", "mon_gob"], math: ["#4B8CFF", "#1F56DB", "#153C9C", "mon_slime"],
+    science: ["#25A95B", "#0B7A3E", "#07552B", "mon_mush"], technology: ["#8466FF", "#5638D0", "#3B2496", "mon_bat"],
+    english: ["#EE4C86", "#BE1F5C", "#861340", "boss"], nt_thai: ["#E27A14", "#B25400", "#7E3B00", "mon_mush"],
+    nt_math: ["#2196E3", "#0B62AB", "#074578", "mon_gob"], rt: ["#14A0A6", "#0A6E75", "#064B50", "mon_slime"],
+  };
+  const lookOf = (id) => LOOK[id] || LOOK.math;
+  const lookCss = (id) => { const [a, b, d] = lookOf(id); return `--a:${a};--b:${b};--d:${d}`; };
+  const monImg = (id) => h("img", { class: "st-mon", src: `img/hero/${lookOf(id)[3]}_idle.png`, alt: "", loading: "lazy" });
   // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
   const EXAMS = {
     onet: { label: "O-NET ป.6", tag: "O-NET", classes: ["ป.4", "ป.5", "ป.6"], sub: "ข้อสอบจริงย้อนหลัง จัดเป็นชุดตามตัวชี้วัด" },
@@ -302,27 +312,27 @@
       href ? chevron() : null);
 
     render(
-      h("section", { class: "school" },
-        h("div", { class: "school-badge", html: SCHOOL_ICON }),
-        h("div", { class: "school-name" }, SCHOOL.name),
-        h("div", { class: "school-en" }, SCHOOL.nameEn),
-        h("div", { class: "school-org" }, SCHOOL.org)),
-      h("h1", { class: "large-title home-title" }, "คลังข้อสอบ O-NET · NT · RT"),
-      h("p", { class: "subtitle" }, `ฝึกข้อสอบแบบเกมผจญภัย O-NET ป.6 ย้อนหลัง ${yrs.length || ""} ปี และแนวข้อสอบ NT ป.3 · RT ป.1 จัดเป็นชุดตามตัวชี้วัด ตอบผิดมีเฉลยและคำอธิบายให้ทันที`),
-      h("div", { class: "stats-row" },
-        h("div", { class: "stat-tile" }, h("b", {}, yrs.length || "-"), h("span", {}, "ปีการศึกษา", h("br"), yearRange)),
-        h("div", { class: "stat-tile" }, h("b", {}, SUBJECTS.length), h("span", {}, "รายวิชา", h("br"), "O-NET · NT · RT")),
-        h("div", { class: "stat-tile accent" }, h("b", {}, ready), h("span", {}, "ข้อ", h("br"), "พร้อมฝึกแล้ว"))),
+      h("section", { class: "lobby idle" },
+        h("div", { class: "lobby-school" }, SCHOOL.name),
+        h("h1", {}, "ผจญภัย", h("em", {}, "คลังข้อสอบ")),
+        h("div", { class: "lobby-chips" },
+          h("span", {}, h("b", {}, ready), " ข้อ"),
+          h("span", {}, h("b", {}, "O-NET · NT · RT")),
+          yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null),
+        h("div", { class: "lobby-team", "aria-hidden": "true" }, ["knight", "lady", "thai", "ninja", "astro"].map((id) =>
+          h("span", { html: (window.HERO_ART && HERO_ART.svg(id)) || "" }))),
+        h("button", { class: "btn gold", onclick: () => app.querySelector(".exam-h").scrollIntoView({ behavior: "smooth", block: "start" }) }, "เลือกวิชา เริ่มเล่น")),
       ["onet", "nt", "rt"].map((ex) => [
-        h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), " · ", EXAMS[ex].sub),
+        h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), h("span", {}, EXAMS[ex].sub)),
         h("div", { class: "subject-grid" }, SUBJECTS.filter((s) => (s.exam || "onet") === ex).map((s) => {
           const on = enabled[s.id];
           const n = on && on.sets ? on.sets.reduce((a, t) => a + t.count, 0) : 0;
           const ns = on && on.sets ? on.sets.length : 0;
-          return h("button", { class: `subject-tile${on && ns ? "" : " off"}`, disabled: !(on && ns), style: `--c:${s.color}`, onclick: () => go(`#/s/${s.id}`) },
-            h("span", { class: "icon big" }, s.glyph),
+          return h("button", { class: `subject-tile${on && ns ? "" : " off"}`, disabled: !(on && ns), style: lookCss(s.id), onclick: () => go(`#/s/${s.id}`) },
+            monImg(s.id),
             h("span", { class: "st-name" }, s.name),
-            h("span", { class: "st-sub" }, on && ns ? `${ns} ชุด · ${n} ข้อ` : "เร็ว ๆ นี้"));
+            h("span", { class: "st-sub" }, on && ns ? `${ns} ด่าน · ${n} ข้อ` : "ยังไม่เปิด"),
+            h("span", { class: "st-play" }, on && ns ? "เล่น" : "เร็ว ๆ นี้"));
         }))]).flat(),
       h("button", { class: "cert-cta", onclick: () => go("#/c") },
         h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
@@ -330,9 +340,9 @@
         chevron()),
       (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
         h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
-      h("div", { class: "section-header" }, "วิธีใช้"),
+      h("div", { class: "section-header" }, "วิธีเล่น"),
       h("div", { class: "steps" },
-        [["1", "เลือกวิชาและชุดข้อสอบ"], ["2", "เลือกชั้น ชื่อ และตัวละคร"], ["3", "ตอบถูกเพื่อฟันสัตว์ประหลาด ชนะบอสใหญ่"]]
+        [["1", "เลือกวิชาและด่าน"], ["2", "เลือกชั้น ชื่อ และตัวละคร"], ["3", "ตอบถูกเพื่อฟันสัตว์ประหลาด ชนะบอสใหญ่"]]
           .map(([n, t]) => h("div", { class: "step" }, h("span", { class: "step-n" }, n), h("span", {}, t)))),
       h("p", { class: "section-footer" }, "ก่อนเริ่มเล่น เลือกชั้นและชื่อของตัวเอง ระบบจะบันทึกคะแนนให้ครูดู"),
       h("div", { class: "section-header" }, "ข้อมูลโรงเรียน"),
@@ -360,15 +370,18 @@
     if (!s) return go("#/");
     setNav({ title: meta.name, back: "#/", backLabel: "วิชา" });
     render(
-      h("h1", { class: "large-title" }, meta.name),
-      h("p", { class: "subtitle" }, (s.sets || []).length ? `${s.sets.length} ชุดข้อสอบที่เปิดให้ฝึก` : "ยังไม่มีชุดข้อสอบที่เปิดให้ฝึก"),
-      (s.sets || []).length ? h("div", { class: "ind-grid" }, s.sets.map((t) => {
+      h("section", { class: "world", style: lookCss(subj) },
+        h("span", { class: "w-exam" }, examOf(subj).label),
+        h("h1", { class: "large-title" }, meta.name),
+        h("p", {}, (s.sets || []).length ? `${s.sets.length} ด่าน เลือกแล้วลุยเลย` : "ยังไม่มีด่านที่เปิดให้เล่น"),
+        monImg(subj)),
+      (s.sets || []).length ? h("div", { class: "ind-grid" }, s.sets.map((t, k) => {
         const code = "set:" + t.id;
-        return h("button", { class: "ind-tile set-tile", style: `--c:${meta.color}`, onclick: () => playSet(subj, code), "aria-label": `เล่น ${t.title} ${t.count} ข้อ` },
-          h("span", { class: "ind-top" }, h("span", { class: "icon big" }, t.count)),
+        return h("button", { class: "ind-tile set-tile", style: lookCss(subj), onclick: () => playSet(subj, code), "aria-label": `เล่น ${t.title} ${t.count} ข้อ` },
+          h("span", { class: "ind-top" }, h("span", { class: "lv" }, k + 1), h("span", { class: "lv-n" }, `${t.count} ข้อ`)),
           h("span", { class: "ind-name" }, t.title),
           t.description ? h("span", { class: "ind-code" }, t.description) : null,
-          h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, "⚔️ เริ่มเล่น")));
+          h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, "เริ่มเล่น")));
       })) : null,
       (idx.books || []).filter((b) => b.subject === subj).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books.filter((b) => b.subject === subj), false)] : null,
       footer(),

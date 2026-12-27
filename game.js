@@ -130,21 +130,25 @@
       root.innerHTML = "";
       const wrap = el("div", "g-select");
       wrap.append(el("h2", "g-h2", "เลือกตัวละครของคุณ"), el("p", "g-sub", [opts.student ? `👤 ${opts.student}` : "", opts.title ? `ด่าน: ${opts.title}` : ""].filter(String).join(" · ")));
-      const grid = el("div", "g-heroes idle");
+      const show = el("div", "g-show idle");
+      const paintShow = () => { const x = HEROES.find((y) => y.id === heroId); show.innerHTML = `<div class="g-show-name"><b>${x.name}</b><span>${x.tag}</span></div><div class="g-show-pic">${heroSVG(x)}</div>`; };
+      paintShow();
+      const grid = el("div", "g-heroes");
       HEROES.forEach((h) => {
-        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${heroSVG(h)}</div><b>${h.name}</b><span>${h.tag}</span>`);
+        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${heroSVG(h)}</div>`);
+        b.setAttribute("aria-label", h.name);
         b.setAttribute("aria-pressed", String(h.id === heroId));
-        b.onclick = () => { heroId = h.id; grid.querySelectorAll(".g-hero-card").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); tone(660, .08, "triangle", .05); };
+        b.onclick = () => { heroId = h.id; paintShow(); grid.querySelectorAll(".g-hero-card").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); tone(660, .08, "triangle", .05); };
         grid.append(b);
       });
       const rules = el("ul", "g-rules", `
-        <li><span>⚔️</span>ตอบถูก ตัวละครกระโดดฟันสัตว์ประหลาด แล้วเดินไปด่านถัดไป</li>
-        <li><span>🦷</span>ตอบผิด โดนสัตว์ประหลาดกัด เสียหัวใจ 1 ดวง</li>
-        <li><span>❤️</span>มีหัวใจ 3 ดวง หมดเมื่อไรจบเกม</li>
-        <li><span>👑</span>ผ่าน ${normal} ด่าน แล้วสู้บอสใหญ่ (ต้องฟัน ${bossHp} ครั้ง)</li>`);
+        <li><span>⚔️</span>ตอบถูก ฟันสัตว์ประหลาด</li>
+        <li><span>🦷</span>ตอบผิด เสียหัวใจ 1 ดวง</li>
+        <li><span>❤️</span>มีหัวใจ 3 ดวง หมดแล้วจบเกม</li>
+        <li><span>👑</span>ผ่าน ${normal} ด่าน เจอบอส ฟัน ${bossHp} ครั้ง</li>`);
       const go = el("button", "g-btn big", "เริ่มผจญภัย ⚔️");
       go.onclick = () => { localStorage.setItem("onet_game_hero", heroId); play(normal, bossHp); };
-      wrap.append(grid, rules, go);
+      wrap.append(show, grid, go, rules);
       root.append(wrap);
     }
 
