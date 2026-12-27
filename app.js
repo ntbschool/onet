@@ -22,7 +22,7 @@
   };
   const lookOf = (id) => LOOK[id] || LOOK.math;
   const lookCss = (id) => { const [a, b, d] = lookOf(id); return `--a:${a};--b:${b};--d:${d}`; };
-  const monImg = (id) => h("img", { class: "st-mon", src: `img/hero/${lookOf(id)[3]}_idle.png`, alt: "", loading: "lazy" });
+  const monImg = (id) => h("img", { class: "st-mon", src: `img/ui/${lookOf(id)[3]}.webp`, alt: "", loading: "lazy" });
   // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
   const EXAMS = {
     onet: { label: "O-NET ป.6", tag: "O-NET", classes: ["ป.4", "ป.5", "ป.6"], sub: "ข้อสอบจริงย้อนหลัง จัดเป็นชุดตามตัวชี้วัด" },
@@ -320,7 +320,7 @@
           h("span", {}, h("b", {}, "O-NET · NT · RT")),
           yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null),
         h("div", { class: "lobby-team", "aria-hidden": "true" }, ["knight", "lady", "thai", "ninja", "astro"].map((id) =>
-          h("span", { html: (window.HERO_ART && HERO_ART.svg(id)) || "" }))),
+          h("span", { html: (window.HERO_ART && HERO_ART.still(id)) || "" }))),
         h("button", { class: "btn gold", onclick: () => app.querySelector(".exam-h").scrollIntoView({ behavior: "smooth", block: "start" }) }, "เลือกวิชา เริ่มเล่น")),
       ["onet", "nt", "rt"].map((ex) => [
         h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), h("span", {}, EXAMS[ex].sub)),

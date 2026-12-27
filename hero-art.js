@@ -116,5 +116,7 @@ window.HERO_ART = (() => {
 <ellipse cx="${M.ax}" cy="${M.h - 3}" rx="${M.w * .3}" ry="${Math.max(4, M.h * .03)}" fill="rgba(0,0,0,.22)"/>
 <g class="m-body${M.fly ? " m-fly" : ""}" style="transform-origin:${M.ax}px ${M.h}px">${MON_POSES.map((n) => `<image class="mpose mp-${n}" href="img/hero/${f}_${n}.png?v=3" width="${M.w}" height="${M.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}</g></svg>`;
   }
-  return { svg, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
+  /** ท่ายืนอย่างเดียว: ตัดท่าที่ซ่อนอยู่ออก เบราว์เซอร์จะได้ไม่โหลดภาพที่ไม่ใช้ */
+  const still = (id) => (svg(id) || "").replace(/<image[^>]*display:none"\/>/g, "").replace(/<g class="pose[^>]*display:none">[\s\S]*?<\/g>/g, "");
+  return { svg, still, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
 })();

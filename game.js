@@ -135,7 +135,7 @@
       paintShow();
       const grid = el("div", "g-heroes");
       HEROES.forEach((h) => {
-        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${heroSVG(h)}</div>`);
+        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${(window.HERO_ART && HERO_ART.still(h.id)) || heroSVG(h)}</div>`);
         b.setAttribute("aria-label", h.name);
         b.setAttribute("aria-pressed", String(h.id === heroId));
         b.onclick = () => { heroId = h.id; paintShow(); grid.querySelectorAll(".g-hero-card").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); tone(660, .08, "triangle", .05); };
