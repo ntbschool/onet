@@ -45,7 +45,7 @@ window.HERO_ART = (() => {
      knight (AutoSprite 2026-12-20): idle วนตลอด (ใช้ตอนโดนตีด้วย) · strike ตอน windup→slash · ขยาย 1.12 เท่าจากเท้า
        ท่าเดินยังใช้ภาพเดิม (oldWalk: walk0=ภาพยืนเดิม, walk1, walk2) ขนาด oldScale
      astro (ChatGPT 2026-12-20): ทุกท่าเป็นแถบภาพ ปรับขนาดหัวให้เท่ากันทุกเฟรม พื้น y=300 แกนกลาง x=144
-     knight, ninja (ภาพจาก ChatGPT 2026-12-27): tools/hero2d/ cut.py → heads.py → strips.py · lunge = ระยะพุ่งเข้าหามอนสเตอร์ตอนฟัน (เท่าของความกว้างตัว)
+     knight, ninja, lady (ภาพจาก ChatGPT 2026-12-27): tools/hero2d/ cut.py → heads.py → strips.py · lunge = ระยะพุ่งเข้าหามอนสเตอร์ตอนฟัน (เท่าของความกว้างตัว)
      thai (โมเดล 3D Blender 2026-12-27): tools/hero3d/thai3.py เรนเดอร์ → pack.py รวมเป็นตาราง (cols) และบอกพิกัด · still = ภาพนิ่งแยกไว้หน้าแรก · smooth = ไม่ใช้การขยับตัวจาก CSS ซ้อน */
   const ANIM = {
     knight: { v: 2, ext: "webp", still: true, smooth: true, lunge: 0, layers: {
@@ -53,6 +53,11 @@ window.HERO_ART = (() => {
       walk: { n: 8, cols: 4, fps: 11, loop: true, x: 6.5, y: -12.9, w: 205.88, h: 264.71, poses: ["walk0", "walk1", "walk2"] },
       strike: { n: 6, cols: 3, fps: 7, loop: false, x: -13.5, y: -12.4, w: 352.35, h: 263.53, poses: ["windup", "slash"] },
       hurt: { n: 4, cols: 4, fps: 6, loop: false, x: -51.8, y: -0.6, w: 253.53, h: 251.76, poses: ["hurt"] } } },
+    lady: { v: 1, ext: "webp", still: true, smooth: true, lunge: 0, layers: {
+      idle: { n: 6, cols: 3, fps: 5, loop: true, x: -1.8, y: 3.5, w: 220.59, h: 246.47, poses: ["idle"] },
+      walk: { n: 8, cols: 4, fps: 11, loop: true, x: -2.9, y: -8.2, w: 212.35, h: 258.24, poses: ["walk0", "walk1", "walk2"] },
+      strike: { n: 6, cols: 3, fps: 7, loop: false, x: -18.2, y: -15.3, w: 352.94, h: 265.29, poses: ["windup", "slash"] },
+      hurt: { n: 4, cols: 4, fps: 6, loop: false, x: -63.5, y: 5.9, w: 268.24, h: 244.12, poses: ["hurt"] } } },
     astro: { v: 1, layers: {
       idle: { n: 6, fps: 5, loop: true, x: 54, y: -18, w: 174, h: 318, poses: ["idle"] },
       walk: { n: 8, fps: 10, loop: true, x: 39, y: -10, w: 189, h: 310, poses: ["walk0", "walk1", "walk2"] },
