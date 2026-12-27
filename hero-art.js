@@ -44,7 +44,8 @@ window.HERO_ART = (() => {
   /* ท่าเคลื่อนไหวแบบแถบภาพหลายเฟรม · พิกัดอยู่ในหน่วยเดียวกับ POSES · layers แต่ละชั้นแสดงเมื่อท่า (poses) ตรงกับจังหวะเกม
      knight (AutoSprite 2026-12-20): idle วนตลอด (ใช้ตอนโดนตีด้วย) · strike ตอน windup→slash · ขยาย 1.12 เท่าจากเท้า
        ท่าเดินยังใช้ภาพเดิม (oldWalk: walk0=ภาพยืนเดิม, walk1, walk2) ขนาด oldScale
-     astro (ChatGPT 2026-12-20): ทุกท่าเป็นแถบภาพ ปรับขนาดหัวให้เท่ากันทุกเฟรม พื้น y=300 แกนกลาง x=144 */
+     astro (ChatGPT 2026-12-20): ทุกท่าเป็นแถบภาพ ปรับขนาดหัวให้เท่ากันทุกเฟรม พื้น y=300 แกนกลาง x=144
+     thai (โมเดล 3D Blender 2026-12-27): tools/hero3d/thai3.py เรนเดอร์ → pack.py รวมเป็นตาราง (cols) และบอกพิกัด · still = ภาพนิ่งแยกไว้หน้าแรก · smooth = ไม่ใช้การขยับตัวจาก CSS ซ้อน */
   const ANIM = {
     knight: { v: 1, oldScale: 1.0, oldWalk: true, layers: {
       idle: { n: 25, fps: 12, loop: true, x: 23.8, y: -33.5, w: 208.0, h: 287.7, poses: ["idle", "hurt"] },
@@ -54,14 +55,19 @@ window.HERO_ART = (() => {
       walk: { n: 8, fps: 10, loop: true, x: 39, y: -10, w: 189, h: 310, poses: ["walk0", "walk1", "walk2"] },
       strike: { n: 6, fps: 8, loop: false, x: 5, y: -13, w: 345, h: 313, poses: ["windup", "slash"] },
       hurt: { n: 1, fps: 1, loop: false, x: 27, y: 2, w: 234, h: 298, poses: ["hurt"] } } },
+    thai: { v: 1, ext: "webp", still: true, smooth: true, layers: {
+      idle: { n: 20, cols: 5, fps: 9, loop: true, x: 36.6, y: -25.5, w: 173.7, h: 280.6, poses: ["idle"] },
+      walk: { n: 16, cols: 4, fps: 20, loop: true, x: 37.8, y: -33.9, w: 165.4, h: 290.7, poses: ["walk0", "walk1", "walk2"] },
+      strike: { n: 22, cols: 6, fps: 20, loop: false, x: 28.9, y: -26.1, w: 257.3, h: 281.2, poses: ["windup", "slash"] },
+      hurt: { n: 10, cols: 5, fps: 14, loop: false, x: 8.0, y: -20.1, w: 191.6, h: 274.0, poses: ["hurt"] } } },
   };
   const animPoses = (id) => ANIM[id] ? Object.values(ANIM[id].layers).flatMap((l) => l.poses) : [];
   let clipN = 0;
   function animLayer(id, name, A) {
     const c = `hc${++clipN}`;
-    return `<g class="pose hero-anim ${A.poses.map((p) => "p-" + p).join(" ")}" data-n="${A.n}" data-fps="${A.fps}" data-loop="${A.loop ? 1 : 0}" data-x="${A.x}" data-w="${A.w}"${A.poses.includes("idle") ? "" : ' style="display:none"'}>
+    return `<g class="pose hero-anim ${A.poses.map((p) => "p-" + p).join(" ")}" data-n="${A.n}" data-fps="${A.fps}" data-loop="${A.loop ? 1 : 0}" data-x="${A.x}" data-w="${A.w}"${A.cols ? ` data-cols="${A.cols}" data-y="${A.y}" data-h="${A.h}"` : ""}${A.poses.includes("idle") ? "" : ' style="display:none"'}>
 <clipPath id="${c}"><rect x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}"/></clipPath>
-<image clip-path="url(#${c})" href="img/hero/${id}_a_${name}.png?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w * A.n}" height="${A.h}" preserveAspectRatio="none"/></g>`;
+<image clip-path="url(#${c})" href="img/hero/${id}_a_${name}.${ANIM[id].ext || "png"}?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w * (A.cols || A.n)}" height="${A.h * (A.cols ? Math.ceil(A.n / A.cols) : 1)}" preserveAspectRatio="none"/></g>`;
   }
   // ตัวเดินเฟรม: กลุ่มที่มองเห็นเริ่มนับเวลาเมื่อปรากฏ · ซ่อนแล้วรีเซ็ต
   function tick(now) {
@@ -70,14 +76,18 @@ window.HERO_ART = (() => {
       if (!g._t0) g._t0 = now;
       const n = +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps);
       const k = g.dataset.loop === "1" ? f % n : Math.min(f, n - 1);
-      if (g._k !== k) { g._k = k; g.lastElementChild.setAttribute("x", +g.dataset.x - k * +g.dataset.w); }
+      if (g._k !== k) {
+        g._k = k; const c = +g.dataset.cols, im = g.lastElementChild;
+        im.setAttribute("x", +g.dataset.x - (c ? k % c : k) * +g.dataset.w);
+        if (c) im.setAttribute("y", +g.dataset.y - Math.floor(k / c) * +g.dataset.h); // แถบภาพแบบตารางหลายแถว
+      }
     });
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
   function posedSVG(id) {
     const P = POSES[id];
-    return `<svg class="hero-svg posed" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    return `<svg class="hero-svg posed${ANIM[id] && ANIM[id].smooth ? " smooth" : ""}" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 <ellipse cx="${P.ax}" cy="${P.h - 4}" rx="${P.w * .26}" ry="6" fill="rgba(0,0,0,.22)"/>
 <g class="bob" style="transform-origin:${P.ax}px ${P.h}px">${POSE_NAMES.filter((n) => !animPoses(id).includes(n))
   .map((n) => { const k = (ANIM[id] && ANIM[id].oldScale) || 1;
@@ -116,7 +126,13 @@ window.HERO_ART = (() => {
 <ellipse cx="${M.ax}" cy="${M.h - 3}" rx="${M.w * .3}" ry="${Math.max(4, M.h * .03)}" fill="rgba(0,0,0,.22)"/>
 <g class="m-body${M.fly ? " m-fly" : ""}" style="transform-origin:${M.ax}px ${M.h}px">${MON_POSES.map((n) => `<image class="mpose mp-${n}" href="img/hero/${f}_${n}.png?v=3" width="${M.w}" height="${M.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}</g></svg>`;
   }
+  function stillSVG(id) {
+    const P = POSES[id], A = ANIM[id].layers.idle;
+    return `<svg class="hero-svg posed" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<ellipse cx="${P.ax}" cy="${P.h - 4}" rx="${P.w * .26}" ry="6" fill="rgba(0,0,0,.22)"/>
+<g class="bob" style="transform-origin:${P.ax}px ${P.h}px"><image href="img/hero/${id}_a_still.webp?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" preserveAspectRatio="none"/></g></svg>`;
+  }
   /** ท่ายืนอย่างเดียว: ตัดท่าที่ซ่อนอยู่ออก เบราว์เซอร์จะได้ไม่โหลดภาพที่ไม่ใช้ */
-  const still = (id) => (svg(id) || "").replace(/<image[^>]*display:none"\/>/g, "").replace(/<g class="pose[^>]*display:none">[\s\S]*?<\/g>/g, "");
+  const still = (id) => ANIM[id] && ANIM[id].still ? stillSVG(id) : (svg(id) || "").replace(/<image[^>]*display:none"\/>/g, "").replace(/<g class="pose[^>]*display:none">[\s\S]*?<\/g>/g, "");
   return { svg, still, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
 })();

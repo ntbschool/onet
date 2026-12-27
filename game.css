@@ -189,6 +189,8 @@
 .g-hero.posed { aspect-ratio: 240 / 252; height: 50%; left: 7%; }
 .idle .posed .bob { animation: g-breathe 1.8s ease-in-out infinite; }
 .walking .posed .bob { animation: g-walkbob .17s ease-in-out infinite alternate; }
+.idle .posed.smooth .bob, .walking .posed.smooth .bob { animation: none; } /* เฟรมมีจังหวะในตัวแล้ว */
+.down svg.smooth { transform: translate(45%, 5%) rotate(-80deg); } /* ล้มแล้วหัวไม่หลุดขอบจอมือถือ */
 
 /* สัตว์ประหลาดจากภาพ */
 .g-mon.art { aspect-ratio: auto; height: 38%; right: 7%; }
