@@ -134,8 +134,8 @@
       const paintShow = () => { const x = HEROES.find((y) => y.id === heroId); show.innerHTML = `<div class="g-show-name"><b>${x.name}</b><span>${x.tag}</span></div><div class="g-show-pic">${heroSVG(x)}</div>`; };
       paintShow();
       const grid = el("div", "g-heroes");
-      HEROES.forEach((h) => {
-        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${(window.HERO_ART && HERO_ART.still(h.id)) || heroSVG(h)}</div>`);
+      HEROES.forEach((h, i) => {
+        const b = el("button", "g-hero-card" + (h.id === heroId ? " on" : ""), `<div class="g-hero-pic">${(window.HERO_ART && HERO_ART.idle(h.id, i * 2)) || heroSVG(h)}</div>`);
         b.setAttribute("aria-label", h.name);
         b.setAttribute("aria-pressed", String(h.id === heroId));
         b.onclick = () => { heroId = h.id; paintShow(); grid.querySelectorAll(".g-hero-card").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); tone(660, .08, "triangle", .05); };

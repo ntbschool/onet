@@ -87,7 +87,7 @@ window.HERO_ART = (() => {
     document.querySelectorAll(".hero-anim").forEach((g) => {
       if (g.style.display === "none") { g._t0 = 0; return; }
       if (!g._t0) g._t0 = now;
-      const n = +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps);
+      const n = +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps) + (+g.dataset.phase || 0);
       const k = g.dataset.loop === "1" ? f % n : Math.min(f, n - 1);
       if (g._k !== k) {
         g._k = k; const c = +g.dataset.cols, im = g.lastElementChild;
@@ -146,6 +146,9 @@ window.HERO_ART = (() => {
 <g class="bob" style="transform-origin:${P.ax}px ${P.h}px"><image href="img/hero/${id}_a_still.webp?v=${ANIM[id].v}" x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}" preserveAspectRatio="none"/></g></svg>`;
   }
   /** ท่ายืนอย่างเดียว: ตัดท่าที่ซ่อนอยู่ออก เบราว์เซอร์จะได้ไม่โหลดภาพที่ไม่ใช้ */
-  const still = (id) => ANIM[id] && ANIM[id].still ? stillSVG(id) : (svg(id) || "").replace(/<image[^>]*display:none"\/>/g, "").replace(/<g class="pose[^>]*display:none">[\s\S]*?<\/g>/g, "");
-  return { svg, still, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
+  const idleOnly = (id) => (svg(id) || "").replace(/<image[^>]*display:none"\/>/g, "").replace(/<g class="pose[^>]*display:none">[\s\S]*?<\/g>/g, "");
+  const still = (id) => ANIM[id] && ANIM[id].still ? stillSVG(id) : idleOnly(id);
+  /** ท่ายืนแบบขยับ (หายใจ กะพริบตา) · phase = เริ่มที่เฟรมไหน ให้แต่ละตัวกะพริบตาไม่พร้อมกัน */
+  const idle = (id, phase = 0) => idleOnly(id).replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`);
+  return { svg, still, idle, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
 })();
