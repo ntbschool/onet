@@ -390,6 +390,7 @@
   const footer = () => h("p", { class: "footer-note" }, h("b", {}, SCHOOL.name), h("br"), `ข้อสอบ O-NET ป.6 ปีการศึกษา ${yearRange} จากสถาบันทดสอบทางการศึกษาแห่งชาติ (สทศ.)`, h("br"), "คำอธิบายเฉลยและตัวชี้วัดจัดทำเพื่อการฝึกในโรงเรียน");
 
   // ---------- โหมดเกม ----------
+  let saving = 0; // กำลังส่งคะแนนอยู่กี่รายการ (ห้ามโหลดหน้าใหม่ระหว่างนี้)
   async function screenGame(subj, code) {
     const ind = await getGroup(subj, code);
     if (!ind) return go(`#/s/${subj}`);
@@ -401,9 +402,9 @@
     if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
     const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
     window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
-      onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
+      onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
-        .then((d) => ({ saved: true, node: certBox(d && d.certs, student) })) });
+        .then((d) => ({ saved: true, node: certBox(d && d.certs, student) }))).finally(() => { saving--; }) });
   }
 
   // ---------- router ----------
@@ -430,4 +431,28 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hashchange", route);
   route();
+
+  // ---------- เว็บมีรุ่นใหม่ → โหลดให้เอง ----------
+  // เทียบเลขรุ่นไฟล์ (?v=) ในหน้าที่เปิดอยู่กับหน้าล่าสุดบนเว็บ · โหลดใหม่เฉพาะหน้าแรก/หน้าเลือกด่าน ไม่แทรกตอนเล่น ตอนเลือกชื่อ หรือตอนส่งคะแนน
+  const verOf = (doc) => [...doc.querySelectorAll('script[src*="?v="], link[rel="stylesheet"][href*="?v="]')].map((e) => e.getAttribute("src") || e.getAttribute("href")).join("|");
+  const myVer = verOf(document);
+  const canReload = () => /^(#\/?|#\/s\/.*)?$/.test(location.hash) && !saving && !document.querySelector(".pin-overlay");
+  let lastCheck = 0;
+  async function checkVersion() {
+    if (!canReload() || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    try {
+      const r = await fetch(location.pathname, { cache: "reload" });
+      if (!r.ok) return;
+      const v = verOf(new DOMParser().parseFromString(await r.text(), "text/html"));
+      if (!v || v === myVer) return;
+      if (sessionStorage.getItem("onet_ver") === v) return; // เคยโหลดเพื่อรุ่นนี้แล้ว ไม่วนซ้ำ
+      if (!canReload()) { lastCheck = 0; return; } // เพิ่งกดเข้าเกมพอดี ไว้เช็กใหม่ตอนออกมา
+      sessionStorage.setItem("onet_ver", v);
+      location.reload();
+    } catch { /* ออฟไลน์: ใช้หน้าเดิมต่อ */ }
+  }
+  checkVersion();
+  window.addEventListener("hashchange", checkVersion);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
 })();
