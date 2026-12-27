@@ -403,15 +403,15 @@ a.row:active { background: #E5E5EA; }
 .exam-h b { color: var(--label, #000); font-weight: 600; }
 .sp-guest { margin-top: 14px; width: 100%; }
 
-/* ---------- พื้นหลังเว็บ: ทิวเขาหินปูน ทุ่งนา โรงเรียน (สร้างด้วย tools/web_bg.py) ----------
+/* ---------- พื้นหลังเว็บ: ทุ่งนายามเช้า (ภาพจาก ChatGPT ที่ครูเลือก 2026-12-27) ----------
    ชั้นรูปตรึงกับจอ (ใช้ fixed element แทน background-attachment เพราะ iOS ไม่รองรับ) · มีม่านขาวให้อ่านตัวหนังสือง่าย */
 html { background: #DCEBF5; }
 body { background: none; }
 body::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; pointer-events: none;
-  background: linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.62) calc(50% - 370px), rgba(255,255,255,.62) calc(50% + 370px), rgba(255,255,255,.08)),
-    url(img/bg/site_wide.webp) center bottom / cover no-repeat; }
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6) calc(50% - 370px), rgba(255,255,255,.6) calc(50% + 370px), rgba(255,255,255,0)),
+    url(img/bg/site_wide.webp?v=2) center bottom / cover no-repeat; }
 @media (max-aspect-ratio: 4/5) {
-  body::before { background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.5)), url(img/bg/site_tall.webp) center bottom / cover no-repeat; }
+  body::before { background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.5)), url(img/bg/site_tall.webp?v=2) 80% bottom / cover no-repeat; }
 }
 .navbar:not(.scrolled):not(.always) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .app > .subtitle, .app > .section-header, .app > .section-footer, .app > .footer-note, .app > div > .section-header, .app > div > .section-footer { color: #2B3648; text-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.9); }
@@ -419,3 +419,4 @@ body::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top
 .app > .large-title { text-shadow: 0 0 10px rgba(255,255,255,.8); }
 
 .app > .section-header, .app > .section-footer, .app > div > .section-header, .app > div > .section-footer { width: fit-content; margin-left: 6px; margin-right: 6px; padding: 3px 10px; border-radius: 10px; background: rgba(255,255,255,.62); }
+.app > .footer-note { width: fit-content; margin-left: auto; margin-right: auto; padding: 8px 14px; border-radius: 14px; background: rgba(255,255,255,.68); }
