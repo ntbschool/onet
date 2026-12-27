@@ -5,7 +5,7 @@
 
 /* หน้าเลือกตัวละคร */
 .g-h2 { font-size: 24px; margin: 6px 0 0; text-align: center; }
-.g-sub { text-align: center; color: var(--label3); margin: 2px 0 14px; font-size: 15px; }
+.g-sub { text-align: center; color: #2B3648; margin: 2px 0 14px; font-size: 15px; }
 .g-heroes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .g-heroes { grid-template-columns: repeat(3, 1fr); }
 .g-hero-card { background: var(--card); border-radius: 20px; padding: 10px 8px 14px; display: grid; justify-items: center; gap: 2px;
