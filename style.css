@@ -403,15 +403,15 @@ a.row:active { background: #E5E5EA; }
 .exam-h b { color: var(--label, #000); font-weight: 600; }
 .sp-guest { margin-top: 14px; width: 100%; }
 
-/* ---------- พื้นหลังเว็บ: ทุ่งนายามเช้า (ภาพจาก ChatGPT ที่ครูเลือก 2026-12-27) ----------
+/* ---------- พื้นหลังเว็บ: หุบเขาปราสาท (ภาพจาก ChatGPT) ----------
    ชั้นรูปตรึงกับจอ (ใช้ fixed element แทน background-attachment เพราะ iOS ไม่รองรับ) · มีม่านขาวให้อ่านตัวหนังสือง่าย */
 html { background: #DCEBF5; }
 body { background: none; }
 body::before { content: ""; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; pointer-events: none;
-  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.6) calc(50% - 370px), rgba(255,255,255,.6) calc(50% + 370px), rgba(255,255,255,0)),
-    url(img/bg/site_wide.webp?v=2) center bottom / cover no-repeat; }
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.42) calc(50% - 440px), rgba(255,255,255,.42) calc(50% + 440px), rgba(255,255,255,0)),
+    url(img/bg/site_wide.webp?v=3) center bottom / cover no-repeat; }
 @media (max-aspect-ratio: 4/5) {
-  body::before { background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,.5)), url(img/bg/site_tall.webp?v=2) 80% bottom / cover no-repeat; }
+  body::before { background: linear-gradient(rgba(255,255,255,.38), rgba(255,255,255,.38)), url(img/bg/site_tall.webp?v=3) 60% bottom / cover no-repeat; }
 }
 .navbar:not(.scrolled):not(.always) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .app > .subtitle, .app > .section-header, .app > .section-footer, .app > .footer-note, .app > div > .section-header, .app > div > .section-footer { color: #2B3648; text-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 2px rgba(255,255,255,.9); }
