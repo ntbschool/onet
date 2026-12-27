@@ -45,6 +45,7 @@ window.HERO_ART = (() => {
      knight (AutoSprite 2026-12-20): idle วนตลอด (ใช้ตอนโดนตีด้วย) · strike ตอน windup→slash · ขยาย 1.12 เท่าจากเท้า
        ท่าเดินยังใช้ภาพเดิม (oldWalk: walk0=ภาพยืนเดิม, walk1, walk2) ขนาด oldScale
      astro (ChatGPT 2026-12-20): ทุกท่าเป็นแถบภาพ ปรับขนาดหัวให้เท่ากันทุกเฟรม พื้น y=300 แกนกลาง x=144
+     ninja (ภาพจาก ChatGPT 2026-12-27): tools/hero2d/ cut.py → heads.py → strips.py · lunge = ระยะพุ่งเข้าหามอนสเตอร์ตอนฟัน (เท่าของความกว้างตัว)
      thai (โมเดล 3D Blender 2026-12-27): tools/hero3d/thai3.py เรนเดอร์ → pack.py รวมเป็นตาราง (cols) และบอกพิกัด · still = ภาพนิ่งแยกไว้หน้าแรก · smooth = ไม่ใช้การขยับตัวจาก CSS ซ้อน */
   const ANIM = {
     knight: { v: 1, oldScale: 1.0, oldWalk: true, layers: {
@@ -55,7 +56,12 @@ window.HERO_ART = (() => {
       walk: { n: 8, fps: 10, loop: true, x: 39, y: -10, w: 189, h: 310, poses: ["walk0", "walk1", "walk2"] },
       strike: { n: 6, fps: 8, loop: false, x: 5, y: -13, w: 345, h: 313, poses: ["windup", "slash"] },
       hurt: { n: 1, fps: 1, loop: false, x: 27, y: 2, w: 234, h: 298, poses: ["hurt"] } } },
-    thai: { v: 1, ext: "webp", still: true, smooth: true, layers: {
+    ninja: { v: 1, ext: "webp", still: true, smooth: true, lunge: 0, layers: {
+      idle: { n: 6, cols: 3, fps: 5, loop: true, x: 11.8, y: -5.3, w: 219.41, h: 253.53, poses: ["idle"] },
+      walk: { n: 8, cols: 4, fps: 11, loop: true, x: 17.6, y: -15.3, w: 208.24, h: 263.53, poses: ["walk0", "walk1", "walk2"] },
+      strike: { n: 6, cols: 3, fps: 7, loop: false, x: -21.2, y: -8.8, w: 361.18, h: 257.06, poses: ["windup", "slash"] },
+      hurt: { n: 4, cols: 4, fps: 6, loop: false, x: -25.9, y: 0.6, w: 232.35, h: 247.65, poses: ["hurt"] } } },
+    thai: { v: 1, ext: "webp", still: true, smooth: true, lunge: .18, layers: {
       idle: { n: 20, cols: 5, fps: 9, loop: true, x: 36.6, y: -25.5, w: 173.7, h: 280.6, poses: ["idle"] },
       walk: { n: 16, cols: 4, fps: 20, loop: true, x: 37.8, y: -33.9, w: 165.4, h: 290.7, poses: ["walk0", "walk1", "walk2"] },
       strike: { n: 22, cols: 6, fps: 20, loop: false, x: 28.9, y: -26.1, w: 257.3, h: 281.2, poses: ["windup", "slash"] },
@@ -87,7 +93,7 @@ window.HERO_ART = (() => {
   requestAnimationFrame(tick);
   function posedSVG(id) {
     const P = POSES[id];
-    return `<svg class="hero-svg posed${ANIM[id] && ANIM[id].smooth ? " smooth" : ""}" viewBox="0 0 ${P.w} ${P.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    return `<svg class="hero-svg posed${ANIM[id] && ANIM[id].smooth ? " smooth" : ""}" viewBox="0 0 ${P.w} ${P.h}"${ANIM[id] && ANIM[id].lunge != null ? ` data-lunge="${ANIM[id].lunge}"` : ""} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 <ellipse cx="${P.ax}" cy="${P.h - 4}" rx="${P.w * .26}" ry="6" fill="rgba(0,0,0,.22)"/>
 <g class="bob" style="transform-origin:${P.ax}px ${P.h}px">${POSE_NAMES.filter((n) => !animPoses(id).includes(n))
   .map((n) => { const k = (ANIM[id] && ANIM[id].oldScale) || 1;

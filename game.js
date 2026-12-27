@@ -230,8 +230,8 @@
 
       async function attack() {
         stage.classList.remove("idle");
-        const long = heroEl.querySelector(".smooth"); // ตัว 3D: ดาบยื่นยาวกว่ากรอบ จึงหยุดห่างขึ้น
-        const dx = gap() + (long ? .18 : .35) * heroEl.offsetWidth;
+        const lunge = heroEl.querySelector("svg").dataset.lunge; // ตัวที่ดาบยื่นยาวกว่ากรอบ กำหนดระยะหยุดเอง
+        const dx = gap() + (lunge == null ? .35 : +lunge) * heroEl.offsetWidth;
         setPose("windup");
         SFX.step();
         await anim(heroEl, [{ transform: "translate(0,0)" }, { transform: `translate(${dx * .55}px,-55%)`, offset: .55 }, { transform: `translate(${dx}px,-8%)` }], { duration: 420, easing: "ease-out" });
