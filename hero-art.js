@@ -150,5 +150,14 @@ window.HERO_ART = (() => {
   const still = (id) => ANIM[id] && ANIM[id].still ? stillSVG(id) : idleOnly(id);
   /** ท่ายืนแบบขยับ (หายใจ กะพริบตา) · phase = เริ่มที่เฟรมไหน ให้แต่ละตัวกะพริบตาไม่พร้อมกัน */
   const idle = (id, phase = 0) => idleOnly(id).replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`);
-  return { svg, still, idle, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
+  /** ใส่ภาพนิ่ง (เล็ก) ก่อน พอแถบภาพโหลดเสร็จค่อยเปลี่ยนเป็นแบบขยับ — เน็ตช้าก็เห็นตัวละครทันที */
+  function live(box, id, phase = 0) {
+    box.innerHTML = still(id);
+    if (!(ANIM[id] && ANIM[id].still)) { box.innerHTML = idle(id, phase); return box; }
+    const html = idle(id, phase), im = new Image();
+    im.src = html.match(/href="([^"]+)"/)[1];
+    im.decode().then(() => { box.innerHTML = html; }).catch(() => {});
+    return box;
+  }
+  return { svg, still, idle, live, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
 })();

@@ -319,9 +319,8 @@
           h("span", {}, h("b", {}, ready), " ข้อ"),
           h("span", {}, h("b", {}, "O-NET · NT · RT")),
           yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null),
-        h("div", { class: "lobby-team", "aria-hidden": "true" }, ["knight", "lady", "thai", "ninja", "astro"].map((id) =>
-          h("span", { html: (window.HERO_ART && HERO_ART.still(id)) || "" }))),
-        h("button", { class: "btn gold", onclick: () => app.querySelector(".exam-h").scrollIntoView({ behavior: "smooth", block: "start" }) }, "เลือกวิชา เริ่มเล่น")),
+        h("div", { class: "lobby-team", "aria-hidden": "true" }, ["knight", "lady", "thai", "ninja", "astro"].map((id, i) =>
+          window.HERO_ART ? HERO_ART.live(h("span", {}), id, i * 2) : null))),
       ["onet", "nt", "rt"].map((ex) => [
         h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), h("span", {}, EXAMS[ex].sub)),
         h("div", { class: "subject-grid" }, SUBJECTS.filter((s) => (s.exam || "onet") === ex).map((s) => {

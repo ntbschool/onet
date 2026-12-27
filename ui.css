@@ -52,7 +52,6 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 .lobby-team > span:nth-child(odd) { transform: translateY(6px); }
 .lobby-team > span:nth-child(3) { height: 116%; z-index: 2; transform: translateY(12px); }
 .lobby-team svg { width: 100%; height: 100%; overflow: visible; }
-.lobby .btn { position: absolute; left: 50%; bottom: 20px; width: min(280px, 78%); margin-left: calc(min(280px, 78%) / -2); }
 
 /* ---------- การ์ดวิชา ---------- */
 .subject-grid { gap: 16px 12px; }
@@ -178,9 +177,13 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 .subject-tile.off { --a: #8C9BB4 !important; --b: #67758E !important; --d: #4D5970 !important; }
 .subject-tile.off::before { background: rgba(255,255,255,.12); }
 .lobby::before { background: linear-gradient(rgba(14,38,88,.5), rgba(14,38,88,.14) 45%, transparent 60%); }
-.lobby-team { bottom: 98px; }
-@media (max-width: 480px) { .lobby-team { height: 112px; } .lobby-team > span { margin: 0 -27px; } }
-@media (min-width: 700px) { .lobby { height: 470px; } .lobby-team { height: 176px; } .lobby-team > span { margin: 0 -10px; } }
+/* ตัวละครยืนบนถนนดิน (พื้นสูง 23.5% ของกรอบ) */
+.lobby { height: 390px; }
+.lobby-team { bottom: 34px; height: 150px; }
+@media (max-width: 480px) { .lobby-team { height: 122px; } .lobby-team > span { margin: 0 -28px; } }
+@media (min-width: 700px) { .lobby { height: 460px; } .lobby-team { bottom: 40px; height: 206px; } .lobby-team > span { margin: 0 -14px; } }
+@media (min-width: 700px) and (max-width: 940px) { .lobby { height: 420px; } .lobby-team { height: 166px; } }
+@media (max-width: 365px) { .lobby-team { height: 108px; } }
 .g-show-name { bottom: 8px; }
 .g-show-name span { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 2; }
 .btn.tinted, .g-btn.tinted, .g-btn.plain { color: var(--txt); }
