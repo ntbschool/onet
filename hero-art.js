@@ -45,12 +45,14 @@ window.HERO_ART = (() => {
      knight (AutoSprite 2026-12-20): idle วนตลอด (ใช้ตอนโดนตีด้วย) · strike ตอน windup→slash · ขยาย 1.12 เท่าจากเท้า
        ท่าเดินยังใช้ภาพเดิม (oldWalk: walk0=ภาพยืนเดิม, walk1, walk2) ขนาด oldScale
      astro (ChatGPT 2026-12-20): ทุกท่าเป็นแถบภาพ ปรับขนาดหัวให้เท่ากันทุกเฟรม พื้น y=300 แกนกลาง x=144
-     ninja (ภาพจาก ChatGPT 2026-12-27): tools/hero2d/ cut.py → heads.py → strips.py · lunge = ระยะพุ่งเข้าหามอนสเตอร์ตอนฟัน (เท่าของความกว้างตัว)
+     knight, ninja (ภาพจาก ChatGPT 2026-12-27): tools/hero2d/ cut.py → heads.py → strips.py · lunge = ระยะพุ่งเข้าหามอนสเตอร์ตอนฟัน (เท่าของความกว้างตัว)
      thai (โมเดล 3D Blender 2026-12-27): tools/hero3d/thai3.py เรนเดอร์ → pack.py รวมเป็นตาราง (cols) และบอกพิกัด · still = ภาพนิ่งแยกไว้หน้าแรก · smooth = ไม่ใช้การขยับตัวจาก CSS ซ้อน */
   const ANIM = {
-    knight: { v: 1, oldScale: 1.0, oldWalk: true, layers: {
-      idle: { n: 25, fps: 12, loop: true, x: 23.8, y: -33.5, w: 208.0, h: 287.7, poses: ["idle", "hurt"] },
-      strike: { n: 22, fps: 20, loop: false, x: 30.5, y: -63.4, w: 386.0, h: 319.4, poses: ["windup", "slash"] } } },
+    knight: { v: 2, ext: "webp", still: true, smooth: true, lunge: 0, layers: {
+      idle: { n: 6, cols: 3, fps: 5, loop: true, x: 2.4, y: -5.9, w: 218.82, h: 257.06, poses: ["idle"] },
+      walk: { n: 8, cols: 4, fps: 11, loop: true, x: 6.5, y: -12.9, w: 205.88, h: 264.71, poses: ["walk0", "walk1", "walk2"] },
+      strike: { n: 6, cols: 3, fps: 7, loop: false, x: -13.5, y: -12.4, w: 352.35, h: 263.53, poses: ["windup", "slash"] },
+      hurt: { n: 4, cols: 4, fps: 6, loop: false, x: -51.8, y: -0.6, w: 253.53, h: 251.76, poses: ["hurt"] } } },
     astro: { v: 1, layers: {
       idle: { n: 6, fps: 5, loop: true, x: 54, y: -18, w: 174, h: 318, poses: ["idle"] },
       walk: { n: 8, fps: 10, loop: true, x: 39, y: -10, w: 189, h: 310, poses: ["walk0", "walk1", "walk2"] },
