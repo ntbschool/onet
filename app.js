@@ -30,7 +30,7 @@
     rt: { label: "RT ป.1", tag: "RT", classes: ["ป.1"], sub: "แบบประเมินความสามารถด้านการอ่าน ชั้น ป.1" },
   };
   const examOf = (subj) => EXAMS[((SUBJECTS.find((s) => s.id === subj) || {}).exam) || "onet"];
-  const DATA_V = 5; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
+  const DATA_V = 6; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
   const API_URL = "https://script.google.com/macros/s/AKfycbzlcHQZup5f79wzBBp7Yh9XouyRyxKXojVz3WHmHW-c0NXsArUgZabDI0PtKUnKL24V/exec"; // ฐานข้อมูล Google Sheet
   const SCHOOL = {
     name: "โรงเรียนบ้านโนนสว่างท่ากระบือ",
