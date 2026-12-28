@@ -30,7 +30,7 @@
     rt: { label: "RT ป.1", tag: "RT", classes: ["ป.1"], sub: "แบบประเมินความสามารถด้านการอ่าน ชั้น ป.1" },
   };
   const examOf = (subj) => EXAMS[((SUBJECTS.find((s) => s.id === subj) || {}).exam) || "onet"];
-  const DATA_V = 3; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
+  const DATA_V = 4; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
   const API_URL = "https://script.google.com/macros/s/AKfycbzlcHQZup5f79wzBBp7Yh9XouyRyxKXojVz3WHmHW-c0NXsArUgZabDI0PtKUnKL24V/exec"; // ฐานข้อมูล Google Sheet
   const SCHOOL = {
     name: "โรงเรียนบ้านโนนสว่างท่ากระบือ",
@@ -97,16 +97,37 @@
     if (d.error) throw new Error(d.error);
     return d;
   }
+  // รายการวิชา: แสดงของที่จำไว้ในเครื่อง (หรือไฟล์ที่มากับเว็บ) ทันที แล้วค่อยถาม Google Sheet ตามหลัง ถ้าเปลี่ยนจึงวาดใหม่
+  const INDEX_KEY = "onet_index";
+  let indexAt = 0, indexP = null;
+  function refreshIndex() {
+    if (indexP) return indexP;
+    if (Date.now() - indexAt < 300000) return Promise.resolve();
+    indexP = fromApi("action=index").then((d) => {
+      if (!Array.isArray(d.subjects)) return;
+      indexAt = Date.now();
+      const s = JSON.stringify(d), changed = s !== JSON.stringify(index);
+      index = d;
+      try { localStorage.setItem(INDEX_KEY, s); } catch { /* ที่เก็บเต็ม/ปิดไว้ */ }
+      if (changed && onListPage() && !document.querySelector(".pin-overlay")) { const y = window.scrollY; route().then(() => window.scrollTo(0, y)); }
+    }).catch(() => { /* ต่อไม่ได้: ใช้ของเดิม */ }).finally(() => { indexP = null; });
+    return indexP;
+  }
   async function loadIndex() {
+    const fresh = refreshIndex();
     if (!index) {
-      try { index = await fromApi("action=index"); }
-      catch { index = await (await fetch(`data/index.json?v=${DATA_V}`)).json(); }
+      try { const d = JSON.parse(localStorage.getItem(INDEX_KEY)); if (d && Array.isArray(d.subjects)) index = d; } catch { /* ไม่มี/เสีย */ }
+    }
+    if (!index) {
+      const d = await fetch(`data/index.json?v=${DATA_V}`).then((r) => r.json()).catch(() => null);
+      if (!index) { if (d) index = d; else await fresh; }
+      if (!index) throw new Error("no index");
     }
     return index;
   }
   const setCache = {};
   async function loadSet(id) {
-    if (!setCache[id]) setCache[id] = await fromApi(`action=set&id=${enc(id)}`);
+    if (!setCache[id]) setCache[id] = fromApi(`action=set&id=${enc(id)}`).catch((e) => { delete setCache[id]; throw e; });
     return setCache[id];
   }
   const isSet = (code) => String(code).startsWith("set:");
@@ -355,6 +376,7 @@
 
   /** เลือกชื่อทุกครั้งก่อนเล่น (เครื่องใช้ร่วมกัน) */
   async function playSet(subj, code) {
+    if (isSet(code)) loadSet(code.slice(4)).catch(() => {}); // โหลดข้อสอบรอไว้ระหว่างเลือกชื่อ
     const student = await pickStudent(subj);
     if (!student) return;
     sessionStorage.setItem("onet_game_stu", JSON.stringify(student));
@@ -363,8 +385,10 @@
 
   async function screenSubject(subj) {
     const meta = subjMeta(subj);
-    const idx = await loadIndex();
+    let idx = await loadIndex();
+    if (!idx.subjects.some((x) => x.subject === subj)) { await refreshIndex(); idx = await loadIndex(); } // วิชาที่เพิ่งเปิดใหม่
     const s = idx.subjects.find((x) => x.subject === subj);
+    loadStudents().catch(() => {}); // โหลดรายชื่อรอไว้
     if (!s) return go("#/");
     setNav({ title: meta.name, back: "#/", backLabel: "วิชา" });
     render(
@@ -409,6 +433,7 @@
   // ---------- router ----------
   if (window.OnetSpeak) OnetSpeak.setApi(API_URL);
 
+  const onListPage = () => /^(#\/?|#\/s\/.*)?$/.test(location.hash); // หน้าแรก/หน้าเลือกด่าน
   async function route() {
     if (window.OnetSpeak) OnetSpeak.stop();
     const parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
@@ -435,7 +460,7 @@
   // เทียบเลขรุ่นไฟล์ (?v=) ในหน้าที่เปิดอยู่กับหน้าล่าสุดบนเว็บ · โหลดใหม่เฉพาะหน้าแรก/หน้าเลือกด่าน ไม่แทรกตอนเล่น ตอนเลือกชื่อ หรือตอนส่งคะแนน
   const verOf = (doc) => [...doc.querySelectorAll('script[src*="?v="], link[rel="stylesheet"][href*="?v="]')].map((e) => e.getAttribute("src") || e.getAttribute("href")).join("|");
   const myVer = verOf(document);
-  const canReload = () => /^(#\/?|#\/s\/.*)?$/.test(location.hash) && !saving && !document.querySelector(".pin-overlay");
+  const canReload = () => onListPage() && !saving && !document.querySelector(".pin-overlay");
   let lastCheck = 0;
   async function checkVersion() {
     if (!canReload() || Date.now() - lastCheck < 60000) return;
