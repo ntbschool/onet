@@ -138,13 +138,18 @@ window.HERO_ART = (() => {
      tip = ปลายอาวุธ/ไฟเลยขอบซ้ายของตัวไปกี่เท่าของความกว้าง (ใช้คำนวณระยะเข้าหาตัวละคร) */
   const BREATH = "0,1,2,1,0,3", MV = 1;
   const MON_ANIM = {
+    slime: { idle: { n: 4, cols: 2, fps: 5, x: -2, y: -62, w: 312, h: 283, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -60, y: -35, w: 413, h: 256 }, hurt: { n: 4, cols: 2, fps: 4, x: -44, y: -77, w: 380, h: 298 } },
+    bat: { idle: { n: 4, cols: 2, fps: 8, x: -2, y: 29, w: 372, h: 213, seq: "0,1,2,1,0,1,2,3" }, bite: { n: 4, cols: 2, fps: 5.5, x: 6, y: 22, w: 363, h: 237 }, hurt: { n: 4, cols: 2, fps: 4, x: 7, y: -19, w: 381, h: 261 } },
+    mush: { idle: { n: 4, cols: 2, fps: 5, x: -6, y: -32, w: 298, h: 311, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -5, y: -16, w: 320, h: 297 }, hurt: { n: 4, cols: 2, fps: 4, x: -33, y: -52, w: 341, h: 331 } },
+    gob: { idle: { n: 4, cols: 2, fps: 5, x: -17, y: -30, w: 324, h: 312, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -20, y: -12, w: 355, h: 336 }, hurt: { n: 4, cols: 2, fps: 4, x: -40, y: -64, w: 350, h: 346 } },
+    boss: { idle: { n: 4, cols: 2, fps: 5, x: -20, y: -21, w: 357, h: 335, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -59, y: -8, w: 392, h: 322 }, hurt: { n: 4, cols: 2, fps: 4, x: -32, y: 7, w: 359, h: 307 } },
     imp: { idle: { n: 4, cols: 2, fps: 5, x: -24, y: -13, w: 415, h: 311, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -66, y: 3, w: 406, h: 295 }, hurt: { n: 4, cols: 2, fps: 4, x: -9, y: -16, w: 402, h: 314 } },
     skel: { idle: { n: 4, cols: 2, fps: 5, x: -20, y: -2, w: 343, h: 314, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -123, y: 9, w: 429, h: 303 }, hurt: { n: 4, cols: 2, fps: 4, x: -18, y: -39, w: 367, h: 351 } },
     golem: { idle: { n: 4, cols: 2, fps: 4, x: -10, y: -31, w: 347, h: 325, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -87, y: -9, w: 402, h: 303 }, hurt: { n: 4, cols: 2, fps: 4, x: -13, y: -27, w: 361, h: 321 } },
     ghost: { idle: { n: 4, cols: 2, fps: 5, x: -3, y: -14, w: 339, h: 326, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -60, y: 2, w: 394, h: 308 }, hurt: { n: 4, cols: 2, fps: 4, x: 1, y: -24, w: 331, h: 351 } },
     dragon: { idle: { n: 6, cols: 3, fps: 5, x: -51, y: -33, w: 500, h: 460 }, bite: { n: 4, cols: 2, fps: 5.5, x: -175, y: -20, w: 621, h: 447 }, hurt: { n: 2, cols: 2, fps: 2.5, x: 10, y: -13, w: 447, h: 440 } },
   };
-  Object.assign(MON, { imp: { w: 316, h: 296, ax: 158, tip: .2 }, skel: { w: 288, h: 310, ax: 144, tip: .42 }, golem: { w: 331, h: 292, ax: 165, tip: .26 },
+  Object.assign(MON, { slime: { w: 308, h: 219, ax: 154, tip: .19 }, bat: { w: 368, h: 239, ax: 184, tip: -.08, fly: true }, mush: { w: 271, h: 277, ax: 135, tip: -.05 }, gob: { w: 294, h: 280, ax: 146, tip: .06 }, boss: { w: 335, h: 312, ax: 167, tip: .17 },  imp: { w: 316, h: 296, ax: 158, tip: .2 }, skel: { w: 288, h: 310, ax: 144, tip: .42 }, golem: { w: 331, h: 292, ax: 165, tip: .26 },
     ghost: { w: 330, h: 308, ax: 164, tip: .18, fly: true }, dragon: { w: 433, h: 425, ax: 190, tip: .4 } });
   const monFile = (key, p) => MON_ANIM[key] ? `img/hero/mon_${key}_a_${p}.webp?v=${MV}` : `img/hero/${MON[key].file || "mon_" + key}_${p}.png?v=3`;
   function monFrames(key, p) {
