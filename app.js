@@ -270,45 +270,54 @@
   }
 
   // ---------- เกียรติบัตร (กติกาตรงกับ gas/api/Certs.js) ----------
-  const CERT_PASS = 80, CERT_MIN = 3;
+  const CERT_PASS = 75;
   const openCert = (c) => (window.OnetCert ? OnetCert.open(c) : toast("โหลดระบบเกียรติบัตรไม่สำเร็จ ลองรีเฟรชหน้า"));
-  const certSub = (c) => `${c.subject_th} · ถูก ${c.correct}/${c.total} ข้อ (${c.percent}%) · ${window.OnetCert ? OnetCert.thaiDate(c.time) : c.time}`;
+  const certName = (x) => { const m = subjMeta(x.subject); return m ? `${m.name}${m.exam ? ` ${EXAMS[m.exam].tag}` : ""}` : x.subject_th; };
   const certRow = (c) => h("button", { class: "row", onclick: () => openCert(c) },
     h("span", { class: "icon cert-ic" }, "🏅"),
-    h("span", { class: "row-body" }, h("div", { class: "row-title" }, `ตัวชี้วัด ${c.indicator}`), h("div", { class: "row-sub" }, certSub(c))),
+    h("span", { class: "row-body" }, h("div", { class: "row-title" }, `วิชา${certName(c)}`),
+      h("div", { class: "row-sub" }, `คะแนนรวม ${c.percent}% · ${c.indicator_text} · ${window.OnetCert ? OnetCert.thaiDate(c.time) : c.time}`)),
     chevron());
 
-  /** กล่องเกียรติบัตรที่ได้จากรอบนี้ (แสดงในหน้าจบเกม) */
-  function certBox(cs, student) {
-    if (!cs || !cs.length) return null;
-    const nNew = cs.filter((c) => c.isNew).length;
+  /** ความคืบหน้าสู่เกียรติบัตรของวิชา (คะแนนรวมทุกด่าน ขีดที่ 75%) */
+  const certProgress = (o) => h("div", { class: "cp" },
+    h("div", { class: "cp-top" }, h("b", {}, `วิชา${certName(o)}`), h("span", { class: "cp-pct" }, `${o.percent}%`)),
+    h("div", { class: "cp-bar", role: "img", "aria-label": `ได้ ${o.percent}% ต้องได้ ${CERT_PASS}%` }, h("i", { style: `width:${Math.min(100, o.percent)}%` }), h("em", { style: `left:${CERT_PASS}%` })),
+    h("div", { class: "cp-sub" }, `ชนะบอสแล้ว ${o.won} จาก ${o.stages} ด่าน · ${o.percent >= CERT_PASS ? "ถึงเกณฑ์แล้ว เล่นอีก 1 รอบเพื่อรับเกียรติบัตร" : `อีก ${CERT_PASS - o.percent}% ได้เกียรติบัตร`}`));
+
+  /** กล่องเกียรติบัตร / ความคืบหน้า ที่แสดงในหน้าจบเกม */
+  function certBox(d, student) {
+    const c = d && d.certs && d.certs[0];
+    if (!c) return d && d.progress ? h("div", { class: "cert-win soft" }, h("div", { class: "cp-head" }, "🏅 เส้นทางสู่เกียรติบัตร"), certProgress(d.progress)) : null;
     return h("div", { class: "cert-win" },
       h("div", { class: "cw-head" }, h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
-        h("div", {}, h("b", {}, nNew ? `ยินดีด้วย! ได้รับเกียรติบัตร ${nNew} ใบ` : "ผ่านเกณฑ์อีกครั้ง!"),
-          h("span", {}, nNew ? `${student.first} ทำได้ ${CERT_PASS}% ขึ้นไปในตัวชี้วัดต่อไปนี้` : "ตัวชี้วัดนี้ได้เกียรติบัตรไปแล้ว ดูซ้ำได้"))),
-      cs.map((c) => h("button", { class: "cw-item", onclick: () => openCert(c) },
-        h("span", { class: "cw-code" }, c.indicator), h("span", { class: "cw-pct" }, `${c.percent}%`), c.isNew ? h("span", { class: "cw-new" }, "ใหม่") : null, h("span", { class: "cw-go" }, "ดูเกียรติบัตร ›"))));
+        h("div", {}, h("b", {}, c.isNew ? "ยินดีด้วย! ได้รับเกียรติบัตร" : "วิชานี้ได้เกียรติบัตรแล้ว"),
+          h("span", {}, c.isNew ? `${student.first} ได้คะแนนรวมวิชา${certName(c)} ถึง ${CERT_PASS}% แล้ว` : "เปิดดู บันทึกรูป หรือพิมพ์ซ้ำได้"))),
+      h("button", { class: "cw-item", onclick: () => openCert(c) },
+        h("span", { class: "cw-code" }, `วิชา${certName(c)}`), h("span", { class: "cw-pct" }, `${c.percent}%`), h("span", { class: "cw-go" }, "ดูเกียรติบัตร ›")));
   }
 
   async function screenCerts() {
     setNav({ title: "เกียรติบัตรของฉัน", back: "#/", backLabel: "หน้าแรก" });
     const box = h("div");
-    const how = h("p", { class: "section-footer" }, `วิธีได้รับ: เล่นเกมให้ชนะบอสใหญ่ ตัวชี้วัดที่ได้ตอบอย่างน้อย ${CERT_MIN} ข้อในรอบนั้น และตอบถูกตั้งแต่ครั้งแรก ${CERT_PASS}% ขึ้นไป จะได้เกียรติบัตรของตัวชี้วัดนั้นทันที`);
+    const how = h("p", { class: "section-footer" }, `วิธีได้รับ: วิชาละ 1 ใบ เมื่อคะแนนรวมทั้งวิชาถึง ${CERT_PASS}% คิดจากรอบที่ดีที่สุดของทุกด่าน ด่านที่ยังไม่ชนะบอสนับเป็น 0 เล่นซ้ำเพื่อเพิ่มคะแนนได้`);
     const show = async (st) => {
       if (!st) return go("#/");
       box.replaceChildren(h("div", { class: "sp-wait" }, "กำลังโหลดเกียรติบัตร…"));
       try {
         const d = await fromApi(`action=certs&student=${encodeURIComponent(st.id)}`);
         if (d.error) throw new Error(d.error);
-        const list = d.certs || [];
-        box.replaceChildren(
+        const list = d.certs || [], got = list.map((c) => c.subject);
+        const todo = (d.progress || []).filter((o) => !got.includes(o.subject) && subjMeta(o.subject) && examOf(o.subject).classes.includes(st.class));
+        box.replaceChildren(...[
           h("div", { class: "cert-who" }, h("span", {}, stuLabel(st)), h("button", { class: "linkbtn", onclick: async () => show(await pickStudent()) }, "เปลี่ยนชื่อ")),
-          list.length
-            ? [h("div", { class: "section-header" }, `ได้รับแล้ว ${list.length} ใบ`), h("div", { class: "group" }, list.map(certRow)),
-              h("p", { class: "section-footer" }, "แตะเพื่อดู บันทึกรูป หรือพิมพ์เกียรติบัตร")]
-            : h("div", { class: "q-card empty-cert" }, h("div", { class: "cc-medal big" }, "🏅"), h("h3", {}, "ยังไม่มีเกียรติบัตร"), h("p", {}, "ลองเล่นเกมให้ชนะบอสและตอบถูก 80% ขึ้นไป แล้วกลับมาดูที่นี่นะ"),
-              h("button", { class: "btn", onclick: () => go("#/") }, "ไปเลือกวิชา")),
-          how);
+          list.length ? [h("div", { class: "section-header" }, `ได้รับแล้ว ${list.length} ใบ`), h("div", { class: "group" }, list.map(certRow)),
+            h("p", { class: "section-footer" }, "แตะเพื่อดู บันทึกรูป หรือพิมพ์เกียรติบัตร")] : null,
+          todo.length ? [h("div", { class: "section-header" }, list.length ? "วิชาที่กำลังสะสม" : "ยังไม่มีเกียรติบัตร สะสมคะแนนได้เลย"),
+            h("div", { class: "cp-list" }, todo.map((o) => h("button", { class: "cp-card", style: lookCss(o.subject), onclick: () => go(`#/s/${o.subject}`) }, certProgress(o))))] : null,
+          !list.length && !todo.length ? h("div", { class: "q-card empty-cert" }, h("div", { class: "cc-medal big" }, "🏅"), h("h3", {}, "ยังไม่มีเกียรติบัตร"),
+            h("button", { class: "btn", onclick: () => go("#/") }, "ไปเลือกวิชา")) : null,
+          how].flat().filter(Boolean));
       } catch (err) {
         box.replaceChildren(h("p", { class: "subtitle" }, "โหลดเกียรติบัตรไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"), h("button", { class: "btn", onclick: () => show(st) }, "ลองใหม่"));
       }
@@ -355,7 +364,7 @@
         }))]).flat(),
       h("button", { class: "cert-cta", onclick: () => go("#/c") },
         h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
-        h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `ชนะบอสและตอบถูก ${CERT_PASS}% ขึ้นไปในตัวชี้วัดไหน รับเกียรติบัตรตัวชี้วัดนั้นทันที`)),
+        h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `สะสมคะแนนรวมทั้งวิชาให้ถึง ${CERT_PASS}% รับเกียรติบัตรวิชาละ 1 ใบ`)),
         chevron()),
       (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
         h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
@@ -427,7 +436,7 @@
     window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
-        .then((d) => ({ saved: true, node: certBox(d && d.certs, student) }))).finally(() => { saving--; }) });
+        .then((d) => ({ saved: true, node: certBox(d, student) }))).finally(() => { saving--; }) });
   }
 
   // ---------- router ----------

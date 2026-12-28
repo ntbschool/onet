@@ -91,7 +91,11 @@
     ctx.restore();
   }
 
-  /** c = {id,name,class,no,subject_th,indicator,indicator_text,correct,total,percent,time} */
+  /** ชื่อวิชา/การสอบ จากรหัสวิชา เช่น nt_math → คณิตศาสตร์ · NT ป.3 */
+  const subjName = (c) => String(c.subject_th || "").replace(/^(NT|RT) ป\.\d\s*/, "").replace(/\s*\((NT|RT).*?\)\s*$/, "").trim();
+  const examName = (c) => (c.subject === "rt" ? "RT ป.1" : /^nt_/.test(c.subject) ? "NT ป.3" : "O-NET ป.6");
+
+  /** c = {id,name,class,no,subject,subject_th,indicator_text,percent,time} — เกียรติบัตรรายวิชา */
   async function draw(c) {
     const [bg, logo, sign] = await Promise.all([loadImg(BASE + "img/cert/bg.jpg"), optImg(BASE + "img/cert/logo.png"), optImg(BASE + "img/cert/sign.png"), fontsReady()]);
     const cv = document.createElement("canvas");
@@ -111,7 +115,7 @@
     ctx.fillText("เกียรติบัตร", CX, 284);
 
     // ป้ายแคปซูล วิชา
-    const pill = `คลังข้อสอบ O-NET  ·  วิชา${c.subject_th || ""}`;
+    const pill = `คลังข้อสอบ ${examName(c)}`;
     ctx.font = `500 22px ${HEAD}`;
     const pw = ctx.measureText(pill).width + 56;
     roundRect(ctx, CX - pw / 2, 322, pw, 40, 20);
@@ -133,18 +137,18 @@
     roundRect(ctx, CX - 320, 506, 640, 3.5, 1.75); ctx.fill();
 
 
-    // ตัวชี้วัด
-    ctx.font = `600 34px ${HEAD}`; ctx.fillStyle = BLUE;
-    ctx.fillText(`ผ่านเกณฑ์ตัวชี้วัด ${c.indicator}`, CX, 560);
-    const itext = String(c.indicator_text || "").replace(/\s+/g, " ").trim();
+    // วิชา
+    fitFont(ctx, 600, 42, HEAD, `ผ่านเกณฑ์วิชา${subjName(c)}`, 900); ctx.fillStyle = BLUE;
+    ctx.fillText(`ผ่านเกณฑ์วิชา${subjName(c)}`, CX, 563);
+    const itext = "โดยทำคะแนนรวมทั้งวิชาได้ไม่ต่ำกว่าร้อยละ 75";
     ctx.font = `400 23px ${BODY}`; ctx.fillStyle = INK;
     let lines = wrap(ctx, itext, 960, 9);
     if (lines.length > 2) { ctx.font = `400 20px ${BODY}`; lines = wrap(ctx, itext, 1010, 2); }
-    let y = 602;
+    let y = 614;
     lines.forEach((l) => { ctx.fillText(l, CX, y); y += 35; });
 
     // คะแนน
-    const sc = `ทำถูก ${c.correct} จาก ${c.total} ข้อ  ·  ${c.percent}%`;
+    const sc = `คะแนนรวม ${c.percent}%${c.indicator_text ? `  ·  ${c.indicator_text}` : ""}`;
     ctx.font = `600 22px ${BODY}`;
     const sw = ctx.measureText(sc).width + 44;
     y += 10;
@@ -167,7 +171,7 @@
     return cv;
   }
 
-  const fileName = (c) => `เกียรติบัตร ${c.indicator} ${c.name}.png`.replace(/[\\/:*?"<>|]/g, "-");
+  const fileName = (c) => `เกียรติบัตร วิชา${subjName(c)} ${c.name}.png`.replace(/[\\/:*?"<>|]/g, "-");
 
   function printCanvas(cv) {
     const url = cv.toDataURL("image/jpeg", 0.95);
@@ -214,7 +218,7 @@
     bClose.onclick = close;
     document.body.append(ov);
     draw(c).then((cv) => {
-      const img = el("img", "cert-img"); img.alt = `เกียรติบัตร ${c.name} ตัวชี้วัด ${c.indicator}`;
+      const img = el("img", "cert-img"); img.alt = `เกียรติบัตร ${c.name} วิชา${subjName(c)}`;
       cv.toBlob((blob) => {
         const url = URL.createObjectURL(blob);
         img.src = url; wait.replaceWith(img);

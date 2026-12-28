@@ -181,3 +181,15 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 .btn.tinted, .g-btn.tinted, .g-btn.plain { color: var(--txt); }
 .g-label b { font-weight: 500; }
 .cw-code { white-space: nowrap; }
+
+/* ---------- ความคืบหน้าเกียรติบัตรรายวิชา ---------- */
+.cp-list { display: grid; gap: 14px; }
+.cp-card { display: block; width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; background: #fff; border-radius: 22px; padding: 16px 18px; box-shadow: var(--shadow); color: var(--ink); }
+.cp-card:active { transform: translateY(4px); }
+.cp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .cp-top b { font: 500 18px/1.4 var(--game); } .cp-pct { font: 600 22px/1.2 var(--game); color: var(--b, #1F56DB); }
+.cp-bar { position: relative; height: 16px; border-radius: 99px; background: #DCE5F3; margin: 8px 0; }
+.cp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(var(--a, #4B8CFF), var(--b, #1F56DB)); }
+.cp-bar em { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 4px; background: #F09300; box-shadow: 0 0 0 2px #fff; }
+.cp-sub { font-size: 15px; color: var(--label2); }
+.cert-win.soft { background: #F1F6FF; color: var(--ink); box-shadow: inset 0 0 0 2px #CFDDF5; } .cp-head { font: 500 16px/1.4 var(--game); margin-bottom: 6px; }
+.cw-item { flex-wrap: wrap; row-gap: 2px; } .cw-code { white-space: normal; text-align: left; }
