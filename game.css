@@ -212,6 +212,7 @@
 .g-mon.art.hurt svg { filter: brightness(1.5); }
 .g-mon .m-fly { animation-name: g-float; }
 .idle .g-mon.art .m-body.m-fly { animation: g-float 1.6s ease-in-out infinite; }
+.idle .g-mon.art .m-body.m-smooth:not(.m-fly) { animation: none; } /* เฟรมมีจังหวะหายใจเองแล้ว */
 .g-mon.art:has(.m-fly) { bottom: 26%; }
 .g-heroes { grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 620px) { .g-heroes { grid-template-columns: repeat(5, 1fr); } }
@@ -221,3 +222,6 @@ body:has(.navbar.compact) .g-stage { top: calc(34px + var(--safe-top)); }
 .g-crow { display: flex; gap: 8px; align-items: center; }
 .g-crow .g-choice { flex: 1; min-width: 0; }
 .g-save { font-size: 14px; color: var(--label3); margin: 0 0 10px; min-height: 1em; }
+/* ปีศาจแบบเฟรม: ตอนโจมตีให้ไฟ/อาวุธอยู่หน้าตัวละคร · จอแคบย่อมังกรไม่ให้ซ้อนตัวละคร */
+.g-mon.art.biting { z-index: 4; }
+@media (max-width: 560px) { .g-mon.art.boss:has(.m-smooth) { height: 47%; right: 5%; } }

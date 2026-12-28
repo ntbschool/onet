@@ -87,8 +87,9 @@ window.HERO_ART = (() => {
     document.querySelectorAll(".hero-anim").forEach((g) => {
       if (g.style.display === "none") { g._t0 = 0; return; }
       if (!g._t0) g._t0 = now;
-      const n = +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps) + (+g.dataset.phase || 0);
-      const k = g.dataset.loop === "1" ? f % n : Math.min(f, n - 1);
+      const seq = g._seq || (g._seq = (g.dataset.seq || "").split(",").filter(Boolean).map(Number)); // ลำดับเฟรมเอง เช่น หายใจเข้าออกแล้วค่อยกระพริบตา
+      const n = seq.length || +g.dataset.n, f = Math.floor((now - g._t0) / 1000 * +g.dataset.fps) + (+g.dataset.phase || 0);
+      const i = g.dataset.loop === "1" ? f % n : Math.min(f, n - 1), k = seq.length ? seq[i] : i;
       if (g._k !== k) {
         g._k = k; const c = +g.dataset.cols, im = g.lastElementChild;
         im.setAttribute("x", +g.dataset.x - (c ? k % c : k) * +g.dataset.w);
@@ -133,11 +134,33 @@ window.HERO_ART = (() => {
     boss: { w: 337, h: 331, ax: 159, file: "boss" },
   };
   const MON_POSES = ["idle", "bite", "hurt"];
+  /* ปีศาจแบบเคลื่อนไหวหลายเฟรม (ภาพจาก ChatGPT 2026-12-28): tools/mon2d/ cut.py → strips.py บอกพิกัด · หันซ้าย
+     tip = ปลายอาวุธ/ไฟเลยขอบซ้ายของตัวไปกี่เท่าของความกว้าง (ใช้คำนวณระยะเข้าหาตัวละคร) */
+  const BREATH = "0,1,2,1,0,3", MV = 1;
+  const MON_ANIM = {
+    imp: { idle: { n: 4, cols: 2, fps: 5, x: -24, y: -13, w: 415, h: 311, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -66, y: 3, w: 406, h: 295 }, hurt: { n: 4, cols: 2, fps: 4, x: -9, y: -16, w: 402, h: 314 } },
+    skel: { idle: { n: 4, cols: 2, fps: 5, x: -20, y: -2, w: 343, h: 314, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -123, y: 9, w: 429, h: 303 }, hurt: { n: 4, cols: 2, fps: 4, x: -18, y: -39, w: 367, h: 351 } },
+    golem: { idle: { n: 4, cols: 2, fps: 4, x: -10, y: -31, w: 347, h: 325, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -87, y: -9, w: 402, h: 303 }, hurt: { n: 4, cols: 2, fps: 4, x: -13, y: -27, w: 361, h: 321 } },
+    ghost: { idle: { n: 4, cols: 2, fps: 5, x: -3, y: -14, w: 339, h: 326, seq: BREATH }, bite: { n: 4, cols: 2, fps: 5.5, x: -60, y: 2, w: 394, h: 308 }, hurt: { n: 4, cols: 2, fps: 4, x: 1, y: -24, w: 331, h: 351 } },
+    dragon: { idle: { n: 6, cols: 3, fps: 5, x: -51, y: -33, w: 500, h: 460 }, bite: { n: 4, cols: 2, fps: 5.5, x: -175, y: -20, w: 621, h: 447 }, hurt: { n: 2, cols: 2, fps: 2.5, x: 10, y: -13, w: 447, h: 440 } },
+  };
+  Object.assign(MON, { imp: { w: 316, h: 296, ax: 158, tip: .2 }, skel: { w: 288, h: 310, ax: 144, tip: .42 }, golem: { w: 331, h: 292, ax: 165, tip: .26 },
+    ghost: { w: 330, h: 308, ax: 164, tip: .18, fly: true }, dragon: { w: 433, h: 425, ax: 190, tip: .4 } });
+  const monFile = (key, p) => MON_ANIM[key] ? `img/hero/mon_${key}_a_${p}.webp?v=${MV}` : `img/hero/${MON[key].file || "mon_" + key}_${p}.png?v=3`;
+  function monFrames(key, p) {
+    const A = MON_ANIM[key][p], c = `hc${++clipN}`;
+    return `<g class="mpose mp-${p} hero-anim" data-n="${A.n}" data-fps="${A.fps}" data-loop="${p === "idle" ? 1 : 0}" data-x="${A.x}" data-y="${A.y}" data-w="${A.w}" data-h="${A.h}" data-cols="${A.cols}"${A.seq ? ` data-seq="${A.seq}"` : ""}${p === "idle" ? "" : ' style="display:none"'}>
+<clipPath id="${c}"><rect x="${A.x}" y="${A.y}" width="${A.w}" height="${A.h}"/></clipPath>
+<image clip-path="url(#${c})" href="${monFile(key, p)}" x="${A.x}" y="${A.y}" width="${A.w * A.cols}" height="${A.h * Math.ceil(A.n / A.cols)}" preserveAspectRatio="none"/></g>`;
+  }
+  /** โหลดภาพปีศาจตัวถัดไปไว้ก่อน จะได้ไม่กระพริบตอนเปลี่ยนท่า */
+  const preloaded = [];
+  const monPreload = (key) => MON_POSES.forEach((p) => { const src = monFile(key, p); if (preloaded.some((i) => i._s === src)) return; const i = new Image(); i._s = src; i.src = src; preloaded.push(i); });
   function monSVG(key) {
     const M = MON[key], f = M.file || "mon_" + key;
     return `<svg class="mon-svg" viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
 <ellipse cx="${M.ax}" cy="${M.h - 3}" rx="${M.w * .3}" ry="${Math.max(4, M.h * .03)}" fill="rgba(0,0,0,.22)"/>
-<g class="m-body${M.fly ? " m-fly" : ""}" style="transform-origin:${M.ax}px ${M.h}px">${MON_POSES.map((n) => `<image class="mpose mp-${n}" href="img/hero/${f}_${n}.png?v=3" width="${M.w}" height="${M.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}</g></svg>`;
+<g class="m-body${MON_ANIM[key] ? " m-smooth" : ""}${M.fly ? " m-fly" : ""}" style="transform-origin:${M.ax}px ${M.h}px">${MON_POSES.map((n) => MON_ANIM[key] ? monFrames(key, n) : `<image class="mpose mp-${n}" href="img/hero/${f}_${n}.png?v=3" width="${M.w}" height="${M.h}"${n === "idle" ? "" : ' style="display:none"'}/>`).join("")}</g></svg>`;
   }
   function stillSVG(id) {
     const P = POSES[id], A = ANIM[id].layers.idle;
@@ -159,5 +182,5 @@ window.HERO_ART = (() => {
     im.decode().then(() => { box.innerHTML = html; }).catch(() => {});
     return box;
   }
-  return { svg, still, idle, live, ids: Object.keys(A), A, monSVG, monKeys: ["slime", "bat", "mush", "gob"], MON };
+  return { svg, still, idle, live, ids: Object.keys(A), A, monSVG, monPreload, monKeys: ["imp", "slime", "skel", "bat", "golem", "mush", "ghost", "gob"], bossKeys: ["dragon", "boss"], MON };
 })();

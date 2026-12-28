@@ -206,13 +206,18 @@
       }
       const ART = window.HERO_ART && window.HERO_ART.monSVG ? window.HERO_ART : null;
       const setMonPose = (p) => monEl.querySelectorAll(".mpose").forEach((i) => { i.style.display = i.classList.contains("mp-" + p) ? "" : "none"; });
+      // บอส: มังกรเป็นหลัก สลับบอสเดิมบ้าง · ปีศาจเริ่มจากตัวที่ไม่ซ้ำกันในแต่ละเกม
+      const bossKey = ART && ART.bossKeys[Math.random() < .75 ? 0 : 1], monStart = ART ? Math.floor(Math.random() * ART.monKeys.length) : 0;
+      const monKey = (i) => i === S.total - 1 ? bossKey : ART.monKeys[(monStart + i) % ART.monKeys.length];
+      if (ART) ART.monPreload(bossKey);
       function spawnMonster() {
         const boss = isBoss();
         S.maxHp = S.hp = boss ? bossHp : 1;
         monEl.getAnimations().forEach((a) => a.cancel());
         monEl.className = "g-mon" + (boss ? " boss" : "") + (ART ? " art" : "");
         if (ART) {
-          const key = boss ? "boss" : ART.monKeys[S.stage % ART.monKeys.length];
+          const key = monKey(S.stage);
+          S.mon = ART.MON[key]; if (S.stage + 1 < S.total) ART.monPreload(monKey(S.stage + 1));
           monEl.innerHTML = ART.monSVG(key);
           monEl.style.aspectRatio = ART.MON[key].w + " / " + ART.MON[key].h;
         } else monEl.innerHTML = boss ? BOSS : MONSTERS[S.stage % MONSTERS.length](M_COLORS[(S.stage * 3) % M_COLORS.length]);
@@ -276,7 +281,8 @@
 
       async function bite() {
         stage.classList.remove("idle");
-        const dx = -(gap() + monEl.offsetWidth * .3);
+        // ตัวที่อาวุธหรือไฟยื่นเลยตัวไป (tip) หยุดให้ปลายถึงตัวละครพอดี
+        const tip = S.mon && S.mon.tip, dx = -Math.max(0, gap() + (tip ? heroEl.offsetWidth * .3 - tip * monEl.offsetWidth : monEl.offsetWidth * .3));
         monEl.classList.add("biting"); setMonPose("bite");
         await anim(monEl, [{ transform: "translate(0,0)" }, { transform: `translate(${dx * .5}px,-25%)`, offset: .5 }, { transform: `translate(${dx}px,0)` }], { duration: 380, easing: "ease-in" });
         SFX.bite(); buzz([60, 40, 90]);
@@ -424,7 +430,7 @@
           if (!S.wrongIds.includes(q.id)) S.wrongIds.push(q.id);
           await bite();
           if (!alive()) return;
-          const fb = el("div", "g-fb", `<b>โดนกัด! 🦷</b><div class="g-ans">คำตอบที่ถูก: ${answerLabel(q)}</div>${q.answer_note ? `<div class="g-ans">${q.answer_note}</div>` : ""}<p>${(q.explanation || "").replace(/\n/g, "<br>")}</p>`);
+          const fb = el("div", "g-fb", `<b>โดนโจมตี! 💥</b><div class="g-ans">คำตอบที่ถูก: ${answerLabel(q)}</div>${q.answer_note ? `<div class="g-ans">${q.answer_note}</div>` : ""}<p>${(q.explanation || "").replace(/\n/g, "<br>")}</p>`);
           const b = el("button", "g-btn big", S.hearts > 0 ? "สู้ต่อ! ⚔️" : "ดูผล");
           b.onclick = () => { S.busy = false; S.hearts > 0 ? ask() : end(false); };
           fb.append(b); card.append(fb);
