@@ -38,20 +38,20 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 .group, .g-q, .g-end { border-radius: 24px; }
 
 /* ---------- ล็อบบี้ ---------- */
-.lobby { position: relative; overflow: hidden; margin: 6px 0 0; border-radius: 30px; border: 5px solid #fff; box-shadow: 0 7px 0 #B9C9E3, 0 20px 40px rgba(23,41,77,.25); height: 430px; text-align: center; isolation: isolate;
-  background: url(img/bg/day_ground.webp) 0 100% / auto 23.53% repeat-x, url(img/bg/day_mid.webp) 30% 0 / auto 100% repeat-x, url(img/bg/day_far.webp) 36% 0 / auto 100% repeat-x, url(img/bg/day_sky.webp) 58% 50% / cover; }
-.lobby::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(14,38,88,.62), rgba(14,38,88,.28) 45%, transparent 62%); }
-.lobby-school { font: 500 16px/1.4 var(--game); color: #fff; padding: 18px 14px 0; text-shadow: 0 1px 4px rgba(10,25,60,.7); }
-.lobby h1 { margin: 2px 12px 8px; font: 700 clamp(34px, 9.4vw, 58px)/1.24 var(--game); color: #fff; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; filter: drop-shadow(0 4px 0 var(--ink)); }
-.lobby h1 em { font-style: normal; color: #FFD43B; }
-.lobby-chips { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 0 8px; }
-.lobby-chips span { background: rgba(255,255,255,.94); color: var(--ink); border-radius: 99px; padding: 2px 13px; font-size: 14px; font-weight: 500; }
+.lobby { overflow: hidden; margin: 6px 0 0; border-radius: 30px; border: 5px solid #fff; background: var(--ink); box-shadow: 0 7px 0 #B9C9E3, 0 20px 40px rgba(23,41,77,.25); }
+.lobby h1 { margin: 0; aspect-ratio: 1.85; background: #6FA6D8; }
+.lobby h1 img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; color: #fff; }
+.lobby-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 11px 20px 12px; }
+.lobby-school { font: 500 17px/1.4 var(--game); color: #fff; }
+.lobby-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.lobby-chips span { background: rgba(255,255,255,.94); color: var(--ink); border-radius: 99px; padding: 2px 13px; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .lobby-chips b { font: 600 16px var(--game); }
-.lobby-team { position: absolute; left: 0; right: 0; bottom: 82px; height: 138px; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
-.lobby-team > span { flex: none; height: 100%; aspect-ratio: 240 / 252; margin: 0 -28px; }
-.lobby-team > span:nth-child(odd) { transform: translateY(6px); }
-.lobby-team > span:nth-child(3) { height: 116%; z-index: 2; transform: translateY(12px); }
-.lobby-team svg { width: 100%; height: 100%; overflow: visible; }
+@media (max-width: 640px) {
+  .lobby h1 { aspect-ratio: 1.34; }
+  .lobby-bar { flex-direction: column; padding: 10px 6px 12px; }
+  .lobby-chips { justify-content: center; gap: 5px; }
+  .lobby-chips span { padding: 2px 9px; font-size: 13px; } .lobby-chips b { font-size: 14px; }
+}
 
 /* ---------- การ์ดวิชา ---------- */
 .subject-grid { gap: 16px 12px; }
@@ -176,14 +176,6 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 @media (max-width: 380px) { .subject-tile .st-name { font-size: 19px; } }
 .subject-tile.off { --a: #8C9BB4 !important; --b: #67758E !important; --d: #4D5970 !important; }
 .subject-tile.off::before { background: rgba(255,255,255,.12); }
-.lobby::before { background: linear-gradient(rgba(14,38,88,.5), rgba(14,38,88,.14) 45%, transparent 60%); }
-/* ตัวละครยืนบนถนนดิน (พื้นสูง 23.5% ของกรอบ) */
-.lobby { height: 390px; }
-.lobby-team { bottom: 34px; height: 150px; }
-@media (max-width: 480px) { .lobby-team { height: 122px; } .lobby-team > span { margin: 0 -28px; } }
-@media (min-width: 700px) { .lobby { height: 460px; } .lobby-team { bottom: 40px; height: 206px; } .lobby-team > span { margin: 0 -14px; } }
-@media (min-width: 700px) and (max-width: 940px) { .lobby { height: 420px; } .lobby-team { height: 166px; } }
-@media (max-width: 365px) { .lobby-team { height: 108px; } }
 .g-show-name { bottom: 8px; }
 .g-show-name span { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; z-index: 2; }
 .btn.tinted, .g-btn.tinted, .g-btn.plain { color: var(--txt); }

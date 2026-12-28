@@ -312,15 +312,14 @@
       href ? chevron() : null);
 
     render(
-      h("section", { class: "lobby idle" },
-        h("div", { class: "lobby-school" }, SCHOOL.name),
-        h("h1", {}, "ผจญภัย", h("em", {}, "คลังข้อสอบ")),
-        h("div", { class: "lobby-chips" },
-          h("span", {}, h("b", {}, ready), " ข้อ"),
-          h("span", {}, h("b", {}, "O-NET · NT · RT")),
-          yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null),
-        h("div", { class: "lobby-team", "aria-hidden": "true" }, ["knight", "lady", "thai", "ninja", "astro"].map((id, i) =>
-          window.HERO_ART ? HERO_ART.live(h("span", {}), id, i * 2) : null))),
+      h("section", { class: "lobby" },
+        h("h1", {}, h("img", { src: "img/title.webp", srcset: "img/title_m.webp 900w, img/title.webp 1536w", sizes: "(max-width: 600px) 115vw, 900px", width: 1536, height: 1024, alt: "ผจญภัยคลังข้อสอบ", fetchpriority: "high" })),
+        h("div", { class: "lobby-bar" },
+          h("div", { class: "lobby-school" }, SCHOOL.name),
+          h("div", { class: "lobby-chips" },
+            h("span", {}, h("b", {}, ready), " ข้อ"),
+            h("span", {}, h("b", {}, "O-NET · NT · RT")),
+            yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null))),
       ["onet", "nt", "rt"].map((ex) => [
         h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), h("span", {}, EXAMS[ex].sub)),
         h("div", { class: "subject-grid" }, SUBJECTS.filter((s) => (s.exam || "onet") === ex).map((s) => {
