@@ -3,10 +3,10 @@
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>หน้าครู · คลังข้อสอบ O-NET ป.6</title>
+<title>หน้าครู · คลังข้อสอบ O-NET · NT · RT</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F2F2F7;--card:#fff;--ink:#1C1C1E;--ink2:#3C3C43;--mute:rgba(60,60,67,.6);--sep:rgba(60,60,67,.16);--fill:rgba(120,120,128,.12);--blue:#007AFF;--green:#34C759;--red:#FF3B30;--r:14px;
 --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans Thai","Leelawadee UI","Segoe UI",sans-serif}
@@ -111,11 +111,13 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
 .tbl td.n{text-align:right;white-space:nowrap}.tblwrap{overflow:auto;border-radius:12px}
 .linkdel{color:var(--red);font-size:13px;text-decoration:underline}.pct{display:inline-block;min-width:46px;text-align:center;padding:1px 8px;border-radius:99px;font-weight:700;font-size:13px}.pct.g{background:rgba(52,199,89,.15);color:#1E7E3A}.pct.o{background:rgba(255,149,0,.15);color:#B25E00}.pct.r{background:rgba(255,59,48,.12);color:#D70015}
 </style>
+<link rel="stylesheet" href="theme.css?v=1">
+<meta name="app-ver" content="2">
 </head>
 <body>
 <div class="loading" id="loading"><div class="login">
-  <div class="login-icon"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2"/></svg></div>
-  <h1>หน้าครู · คลังข้อสอบ O-NET ป.6</h1>
+  <img class="login-art" src="../img/title_m.webp" width="900" height="600" alt="">
+  <h1>หน้าครู</h1>
   <p>โรงเรียนบ้านโนนสว่างท่ากระบือ</p>
   <form id="gbtn" class="pinform" onsubmit="doLogin(event)">
     <input id="pin" class="pinbox" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="รหัสครู" aria-label="รหัสครู">
@@ -127,7 +129,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
 </div></div>
 
 <header class="top"><div class="top-in">
-  <div class="brand">หน้าครู · คลังข้อสอบ O-NET ป.6<small>โรงเรียนบ้านโนนสว่างท่ากระบือ</small></div>
+  <div class="brand"><img src="../img/title_m.webp" width="900" height="600" alt=""><div>หน้าครู<small>คลังข้อสอบ O-NET · NT · RT</small></div></div>
   <nav class="mainnav" id="mainnav" aria-label="เมนูหลัก"><button data-v="exam" class="on">📝 ข้อสอบ</button><button data-v="st">👤 นักเรียน</button><button data-v="sc">📊 คะแนน</button><button data-v="ct">🏅 เกียรติบัตร</button></nav>
   <div class="who" id="who"></div>
 </div></header>
@@ -160,7 +162,7 @@ textarea.in{min-height:90px;resize:vertical;line-height:1.6}
       <button class="btn gray" id="ct_reload">↻ โหลดใหม่</button>
     </div>
     <div class="sum" id="ct_sum"></div><div class="tblwrap" id="ct_out"></div>
-    <p class="hint" style="margin-top:10px">กติกา: นักเรียนทำชุดข้อสอบครบทั้งชุด (โหมดปกติ) ตัวชี้วัดที่มีอย่างน้อย 3 ข้อในชุด และทำถูก 80% ขึ้นไป ได้เกียรติบัตรของตัวชี้วัดนั้นอัตโนมัติ (คนละ 1 ใบต่อตัวชี้วัด) · หน้านักเรียนแสดงคำนำหน้า + ชื่อจริง ส่วนหน้านี้พิมพ์ชื่อเต็มได้</p>
+    <p class="hint" style="margin-top:10px">กติกา: นักเรียนเล่นเกมจนชนะบอสใหญ่ ตัวชี้วัดที่ได้ตอบอย่างน้อย 3 ข้อ และตอบถูก 80% ขึ้นไป ได้เกียรติบัตรของตัวชี้วัดนั้นอัตโนมัติ (คนละ 1 ใบต่อตัวชี้วัด) · หน้านักเรียนแสดงคำนำหน้า + ชื่อจริง ส่วนหน้านี้พิมพ์ชื่อเต็มได้</p>
   </div>
   <div id="sview" hidden>
     <div class="bar"><div class="sum" style="margin:0;flex:1" id="ssum"></div><button class="btn" id="addset">＋ สร้างชุดใหม่</button></div>
@@ -330,7 +332,7 @@ window.addEventListener('load',initLogin);
 function toast(m,err){var t=document.createElement('div');t.className='toast'+(err?' err':'');t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},err?5000:2200)}
 
 function start(){$('gbtn').style.display='none';$('lmsg').innerHTML='<div class="spin"></div>กำลังโหลดข้อสอบ…';run('bootstrap').then(function(d){
-  S.me=d.me;S.inds=d.indicators;S.qs=d.questions;S.site='https://ntbschool.github.io/onet/';S.subj=d.me.subjects[0];
+  S.me=d.me;S.inds=d.indicators;S.qs=d.questions;S.site='https://ntbschool.github.io/onet/';S.subj=d.me.subjects.find(function(x){return d.questions.some(function(q){return q.subject===x})})||d.me.subjects[0];
   $('who').innerHTML=esc(d.me.name)+(d.me.email?' · '+esc(d.me.email):'')+' <button class="signout" onclick="signOut()">ออกจากระบบ</button><br><a href="'+esc(S.site)+'">เปิดหน้านักเรียน ↗</a>';
   $('loading').remove();S.sets=d.sets||[];S.books=d.books||[];renderSubjects();renderFilters();renderList();renderSets();renderBooks();
 }).catch(function(e){$('gbtn').style.display='';$('lmsg').textContent=e})}
@@ -658,6 +660,16 @@ $('bk_save').onclick=function(){var t=$('bk_title').value.trim(),b=S.bkEdit;if(!
   var r=new FileReader();r.onerror=function(){toast('อ่านไฟล์ไม่ได้',1);$('bk_save').disabled=false;$('bk_save').textContent='อัปโหลด'};
   r.onload=function(){api('bookUpload',{subject:S.subj,title:t,filename:f.name,dataUrl:r.result}).then(function(nb){S.books.push(nb);$('bkdlg').classList.remove('on');renderBooks();toast('อัปโหลดแล้ว ✓ นักเรียนดาวน์โหลดได้แล้ว')})
     .catch(function(m){toast(m,1);$('bk_msg').textContent=''}).then(function(){$('bk_save').disabled=false;$('bk_save').textContent='อัปโหลด'})};r.readAsDataURL(f)};
+/* มีรุ่นใหม่ → โหลดให้เอง (ไม่แทรกตอนแก้ข้อสอบ เปิดหน้าต่าง หรือกำลังบันทึก) */
+var BUSY=0,_fetch=window.fetch;window.fetch=function(u,o){if(!o||o.method!=='POST')return _fetch.apply(window,arguments);BUSY++;return _fetch.apply(window,arguments).finally(function(){BUSY--})};
+function verOf(d){return [].map.call(d.querySelectorAll('meta[name=app-ver],script[src*="?v="],link[rel=stylesheet][href*="?v="]'),function(e){return e.content||e.getAttribute('src')||e.getAttribute('href')}).join('|')}
+var MYVER=verOf(document),lastVer=0;
+function idle(){return !BUSY&&!document.querySelector('.ed.on,.dlg.on,.cert-ov')&&![].some.call(document.querySelectorAll('#pin,#q,#st_q,#ct_q'),function(i){return i.value})}
+function checkVersion(){if(!idle()||Date.now()-lastVer<60000)return;lastVer=Date.now();
+  _fetch(location.pathname,{cache:'reload'}).then(function(r){return r.ok?r.text():''}).then(function(t){var v=t&&verOf(new DOMParser().parseFromString(t,'text/html'));
+    if(!v||v===MYVER||sessionStorage.getItem('onet_adm_ver')===v)return;if(!idle()){lastVer=0;return}
+    sessionStorage.setItem('onet_adm_ver',v);location.reload()}).catch(function(){})}
+checkVersion();document.addEventListener('visibilitychange',function(){if(!document.hidden)checkVersion()});
 window.addEventListener('beforeunload',function(e){if($('ed').classList.contains('on')&&dirty()){e.preventDefault();e.returnValue=''}});
 </script>
 </body>
