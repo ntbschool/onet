@@ -111,6 +111,20 @@
   const WALK_CYCLE = ["idle", "walk1", "walk2"]; // ท่า 1 → 2 → 3 วนไปเรื่อย ๆ ตอนเดิน
   const SCORABLE = (q) => (q.type === "mc" && Array.isArray(q.choices)) || q.type === "numeric" || (q.type === "tf_multi" && Array.isArray(q.statements));
 
+  /** เปิดรูปโจทย์เต็มจอ (แตะรูปอีกครั้งเพื่อขยายเท่าขนาดจริงและเลื่อนดู) */
+  function zoomFig(src) {
+    const ov = el("div", "g-lightbox"), box = el("div", "g-lb-scroll"), im = el("img"), x = el("button", "g-lb-close", "✕ ปิด");
+    im.src = src; im.alt = "รูปประกอบโจทย์ขนาดใหญ่"; x.type = "button";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "รูปประกอบโจทย์");
+    const from = document.activeElement;
+    const close = () => { ov.remove(); document.removeEventListener("keydown", key); window.removeEventListener("hashchange", close); if (from && from.isConnected) from.focus({ preventScroll: true }); };
+    const key = (e) => { if (e.key === "Escape") close(); };
+    x.onclick = close; im.onclick = (e) => { e.stopPropagation(); box.classList.toggle("big"); };
+    ov.onclick = (e) => { if (e.target === ov || e.target === box) close(); };
+    document.addEventListener("keydown", key); window.addEventListener("hashchange", close);
+    box.append(im); ov.append(box, x); document.body.append(ov); x.focus();
+  }
+
   /* ---------------- เกม ---------------- */
   function start(root, opts) {
     const questions = (opts.questions || []).filter(SCORABLE);
@@ -331,7 +345,14 @@
         const SP = window.OnetSpeak;
         if (SP) { const sb = SP.button(q, "q", text); if (sb) qrow.append(sb); SP.stop(); SP.prefetch(q); }
         card.append(qrow);
-        (q.figures || []).forEach((src) => { const im = el("img", "g-fig"); im.src = src; im.alt = "รูปประกอบโจทย์"; card.append(im); });
+        if ((q.figures || []).length) {
+          const figs = el("div", "g-figs");
+          q.figures.forEach((src) => {
+            const b = el("button", "g-figbtn"); b.type = "button"; b.setAttribute("aria-label", "แตะเพื่อขยายรูป");
+            const im = el("img", "g-fig"); im.src = src; im.alt = "รูปประกอบโจทย์"; b.append(im, el("span", "g-zoom", "🔍 ขยาย")); b.onclick = () => zoomFig(src); figs.append(b);
+          });
+          card.append(figs);
+        }
         const area = el("div", "g-answers");
         const submit = (ok, btn) => {
           if (S.busy) return;

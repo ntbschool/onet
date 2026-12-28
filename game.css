@@ -148,7 +148,21 @@
 .g-q { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 .g-passage { background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 15px; margin-bottom: 10px; white-space: pre-line; }
 .g-qtext { font-size: 18px; font-weight: 600; white-space: pre-line; margin-bottom: 10px; }
-.g-fig { display: block; max-width: 100%; max-height: 260px; margin: 6px auto 10px; border-radius: 10px; }
+.g-figs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-start; margin: 6px 0 12px; }
+.g-figbtn { position: relative; display: block; max-width: 100%; padding: 0; border: 0; background: none; border-radius: 10px; cursor: zoom-in; }
+.g-figbtn:focus-visible { outline: 3px solid #2F6BFF; outline-offset: 2px; }
+.g-fig { display: block; max-width: 100%; max-height: 400px; border-radius: 10px; }
+.g-figbtn + .g-figbtn .g-fig { max-height: 260px; }
+@media (min-width: 620px) {
+  .g-figs:has(.g-figbtn + .g-figbtn) { flex-wrap: nowrap; align-items: center; }
+  .g-figs:has(.g-figbtn + .g-figbtn) .g-fig { max-height: 340px; }
+}
+.g-zoom { position: absolute; right: 6px; bottom: 6px; padding: 2px 9px; border-radius: 99px; background: rgba(16,26,60,.78); color: #fff; font-size: 13px; line-height: 1.6; pointer-events: none; }
+.g-lightbox { position: fixed; inset: 0; z-index: 400; background: rgba(8,14,36,.88); display: flex; }
+.g-lb-scroll { flex: 1; overflow: auto; display: flex; padding: 64px 12px 20px; -webkit-overflow-scrolling: touch; }
+.g-lb-scroll img { margin: auto; max-width: 100%; max-height: 100%; border-radius: 10px; background: #fff; cursor: zoom-in; }
+.g-lb-scroll.big img { max-width: none; max-height: none; cursor: zoom-out; }
+.g-lb-close { position: absolute; top: 12px; right: 12px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 99px; background: #fff; color: #17213F; font: inherit; font-weight: 700; cursor: pointer; }
 .g-answers { display: grid; gap: 8px; }
 .g-choice { display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px 14px; min-height: 52px; border-radius: 14px; background: var(--bg); border: 2px solid transparent; font-size: 16px; }
 .g-choice .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #fff; font-weight: 700; color: var(--blue); }
