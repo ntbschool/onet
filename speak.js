@@ -18,8 +18,17 @@
     const d = document.createElement("div");
     d.innerHTML = String(s || "").replace(/\[รูป\]/g, " ");
     return (d.textContent || "")
-      .replace(/(\d),(?=\d{3}\b)/g, "$1")
-      .replace(/−/g, " ลบ ").replace(/(\d)\s*[-–]\s*(?=\d)/g, "$1 ลบ ")
+      .replace(/\(\s*25\d\d\s*\)/g, ' ')                                  // ปีของข้อสอบ ไม่ต้องอ่าน
+      .replace(/\(\s*(ภาพ|ตาราง|ตารางข้อมูล)(อยู่)?ด้านล่าง\s*\)/g, ' ')
+      .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')                            // 1,250 → 1250
+      .replace(/ด\.ญ\.\s*/g, 'เด็กหญิง').replace(/ด\.ช\.\s*/g, 'เด็กชาย')
+      .replace(/(\d{1,2})[.:](\d{2})\s*น\.(?![ก-๙])/g, function (_, h, m) { return h + ' นาฬิกา' + (m === '00' ? '' : ' ' + Number(m) + ' นาที'); })
+      .replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '$1 เศษ $2 ส่วน $3')         // 2 1/6
+      .replace(/(\d+)\s*\/\s*(\d+)/g, 'เศษ $1 ส่วน $2')
+      .replace(/(\d)\s*:\s*(?=\d)/g, '$1 ต่อ ')                          // 10 : 3
+      .replace(/%/g, ' เปอร์เซ็นต์').replace(/π/g, ' พาย ')
+      .replace(/([\d)]|เมตร)\s*[xX]\s*(?=[\d(])/g, '$1 คูณ ')
+      .replace(/−/g, ' ลบ ').replace(/([\d)])\s*[-–]\s*(?=[\d(])/g, '$1 ลบ ')
       .replace(/\s*\+\s*/g, " บวก ").replace(/\s*[×✕]\s*/g, " คูณ ").replace(/\s*÷\s*/g, " หาร ")
       .replace(/\s*=\s*\?/g, " เท่ากับเท่าไร").replace(/\s*=\s*/g, " เท่ากับ ").replace(/\s*\?\s*$/, "")
       .replace(/\s+/g, " ").trim();
