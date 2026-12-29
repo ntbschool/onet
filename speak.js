@@ -3,11 +3,10 @@
  * window.OnetSpeak.button(q, key, text) → ปุ่ม หรือ null    key: "q" = โจทย์, "c1".."c4" = ตัวเลือก
  */
 (function () {
-  const S = { api: "", cache: new Map(), loading: new Map(), cur: null };
+  const S = { api: "", cache: new Map(), loading: new Map(), slow: new Set(), cur: null };
   const player = new Audio();
   player.preload = "auto";
-  const RATE = 1.25, GAP = 0.16; // อ่านเร็วขึ้น (เสียงไม่แหลม) และย่นช่วงเงียบระหว่างคำให้ไม่เกิน GAP วินาที
-  player.defaultPlaybackRate = player.playbackRate = RATE;
+  const RATE = 1.25, GAP = 0.16; // ใช้กับเสียงรุ่นเก่าที่อ่านช้า (j.natural = รุ่นใหม่ เล่นตามจริง): อ่านเร็วขึ้น (เสียงไม่แหลม) และย่นช่วงเงียบระหว่างคำให้ไม่เกิน GAP วินาที
   const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
   const synth = window.speechSynthesis || null;
   let thVoice = null;
@@ -77,7 +76,8 @@
         if (!j || !j.data) throw new Error(j && j.error || "no audio");
         const bin = atob(j.data), u8 = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        const url = URL.createObjectURL(new Blob([tighten(u8)], { type: j.mime || "audio/wav" }));
+        const url = URL.createObjectURL(new Blob([j.natural ? u8 : tighten(u8)], { type: j.mime || "audio/wav" }));
+        if (!j.natural) S.slow.add(url);
         S.cache.set(fileId, url);
         return url;
       })
@@ -118,6 +118,7 @@
     const start = (url) => {
       if (S.cur !== btn) return;
       player.src = url;
+      player.playbackRate = S.slow.has(url) ? RATE : 1;
       setState(btn, "playing");
       player.play().catch(() => sayWithDevice(btn, text));
     };
