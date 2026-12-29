@@ -30,7 +30,7 @@
     rt: { label: "RT ป.1", tag: "RT", classes: ["ป.1"], sub: "แบบประเมินความสามารถด้านการอ่าน ชั้น ป.1" },
   };
   const examOf = (subj) => EXAMS[((SUBJECTS.find((s) => s.id === subj) || {}).exam) || "onet"];
-  const DATA_V = 8; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
+  const DATA_V = 9; // เปลี่ยนเลขเมื่ออัปเดตไฟล์ข้อมูล
   const API_URL = "https://script.google.com/macros/s/AKfycbzlcHQZup5f79wzBBp7Yh9XouyRyxKXojVz3WHmHW-c0NXsArUgZabDI0PtKUnKL24V/exec"; // ฐานข้อมูล Google Sheet
   const SCHOOL = {
     name: "โรงเรียนบ้านโนนสว่างท่ากระบือ",
@@ -131,7 +131,7 @@
     return setCache[id];
   }
   const isSet = (code) => String(code).startsWith("set:");
-  let yearRange = "2561–2568";
+  let yearRange = "2563–2568";
   // ตัวชี้วัด หรือ ชุดข้อสอบ ที่ครูจัด (code ขึ้นต้นด้วย set:)
   async function getGroup(subj, code) {
     if (isSet(code)) { try { return (await loadSet(code.slice(4))).indicator; } catch { return null; } }
