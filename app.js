@@ -348,8 +348,7 @@
           h("div", { class: "lobby-school" }, SCHOOL.name),
           h("div", { class: "lobby-chips" },
             h("span", {}, h("b", {}, ready), " ข้อ"),
-            h("span", {}, h("b", {}, "O-NET · NT · RT")),
-            yrs.length ? h("span", {}, "ข้อสอบจริง ", h("b", {}, yrs.length), " ปี") : null))),
+            h("span", {}, h("b", {}, "O-NET · NT · RT"))))),
       ["onet", "nt", "rt"].map((ex) => [
         h("div", { class: "section-header exam-h" }, h("b", {}, EXAMS[ex].label), h("span", {}, EXAMS[ex].sub)),
         h("div", { class: "subject-grid" }, SUBJECTS.filter((s) => (s.exam || "onet") === ex).map((s) => {
