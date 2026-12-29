@@ -17,14 +17,18 @@
   const LOOK = {
     thai: ["#F0741D", "#C24A05", "#8F3403", "mon_gob"], math: ["#4B8CFF", "#1F56DB", "#153C9C", "mon_slime"],
     science: ["#25A95B", "#0B7A3E", "#07552B", "mon_mush"], technology: ["#8466FF", "#5638D0", "#3B2496", "mon_bat"],
-    english: ["#EE4C86", "#BE1F5C", "#861340", "boss"], nt_thai: ["#E27A14", "#B25400", "#7E3B00", "mon_mush"],
-    nt_math: ["#2196E3", "#0B62AB", "#074578", "mon_gob"], rt: ["#14A0A6", "#0A6E75", "#064B50", "mon_slime"],
+    english: ["#EE4C86", "#BE1F5C", "#861340", "boss"], nt_thai: ["#E27A14", "#B25400", "#7E3B00", "mon_ghost"],
+    nt_math: ["#2196E3", "#0B62AB", "#074578", "mon_golem"], rt: ["#14A0A6", "#0A6E75", "#064B50", "mon_imp"],
   };
   const lookOf = (id) => LOOK[id] || LOOK.math;
   const lookCss = (id) => { const [a, b, d] = lookOf(id); return `--a:${a};--b:${b};--d:${d}`; };
-  const monImg = (id) => {
-    const f = lookOf(id)[3], box = h("span", { class: "st-mon", "aria-hidden": "true" }, h("img", { src: `img/ui/${f}.webp?v=2`, alt: "" }));
-    return window.HERO_ART && HERO_ART.monLive ? HERO_ART.monLive(box, f.replace("mon_", ""), Object.keys(LOOK).indexOf(id) * 2) : box; // แต่ละป้ายกะพริบตาไม่พร้อมกัน
+  const monImg = (id) => monPic(lookOf(id)[3], Object.keys(LOOK).indexOf(id) * 2);
+  // ปีศาจประจำด่าน (เป็นบอสของด่านนั้นในเกมด้วย): เริ่มต่อจากตัวประจำวิชา วนไม่ซ้ำ · ด่านสุดท้ายเป็นมังกร
+  const MON_ORDER = ["mon_slime", "mon_skel", "mon_mush", "mon_imp", "mon_bat", "mon_golem", "mon_gob", "mon_ghost", "boss"];
+  const monOfSet = (id, k, n) => k === n - 1 ? "mon_dragon" : MON_ORDER[(MON_ORDER.indexOf(lookOf(id)[3]) + 1 + k) % MON_ORDER.length];
+  const monPic = (f, phase) => {
+    const box = h("span", { class: "st-mon", "aria-hidden": "true" }, h("img", { src: `img/ui/${f}.webp?v=2`, alt: "" }));
+    return window.HERO_ART && HERO_ART.monLive ? HERO_ART.monLive(box, f.replace("mon_", ""), phase) : box; // แต่ละป้ายกะพริบตาไม่พร้อมกัน
   };
   // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
   const EXAMS = {
@@ -411,7 +415,7 @@
       (s.sets || []).length ? h("div", { class: "ind-grid" }, s.sets.map((t, k) => {
         const code = "set:" + t.id;
         return h("button", { class: "ind-tile set-tile", style: lookCss(subj), onclick: () => playSet(subj, code), "aria-label": `เล่น ${t.title} ${t.count} ข้อ` },
-          h("span", { class: "ind-top" }, h("span", { class: "lv" }, k + 1), h("span", { class: "lv-n" }, `${t.count} ข้อ`)),
+          h("span", { class: "ind-top" }, h("span", { class: "lv" }, k + 1), h("span", { class: "lv-n" }, `${t.count} ข้อ`), monPic(monOfSet(subj, k, s.sets.length), k * 2)),
           h("span", { class: "ind-name" }, t.title),
           t.description ? h("span", { class: "ind-code" }, t.description) : null,
           h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, "เริ่มเล่น")));
@@ -434,8 +438,9 @@
     let student = null;
     try { student = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
     if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
+    const sets = ((await loadIndex()).subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
     const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
-    window.OnetGame.start(box, { questions: ind.questions, title, student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
+    window.OnetGame.start(box, { questions: ind.questions, title, boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
         .then((d) => ({ saved: true, node: certBox(d, student) }))).finally(() => { saving--; }) });

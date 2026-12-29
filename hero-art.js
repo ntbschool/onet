@@ -190,8 +190,13 @@ window.HERO_ART = (() => {
   /** ปีศาจบนป้ายวิชา: box มีภาพนิ่งอยู่แล้ว พอแถบภาพท่ายืนโหลดเสร็จค่อยเปลี่ยนเป็นแบบขยับ (โหลดเฉพาะท่ายืน) */
   function monLive(box, key, phase = 0) {
     const M = MON[key], im = new Image();
-    im.src = monFile(key, "idle");
-    im.decode().then(() => {
+    const load = () => { im.src = monFile(key, "idle"); return im.decode(); };
+    // รอจนป้ายใกล้เข้าจอค่อยโหลด วิชาที่มีหลายด่านจะได้ไม่โหลดพร้อมกันหมด
+    new Promise((ok) => {
+      if (!window.IntersectionObserver) return ok();
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); ok(); } }, { rootMargin: "200px" });
+      io.observe(box);
+    }).then(load).then(() => {
       box.innerHTML = `<svg viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${monFrames(key, "idle").replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`)}</svg>`;
       if (M.fly) box.classList.add("fly");
     }).catch(() => {});

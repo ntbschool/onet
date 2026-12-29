@@ -224,4 +224,6 @@ body:has(.navbar.compact) .g-stage { top: calc(34px + var(--safe-top)); }
 .g-save { font-size: 14px; color: var(--label3); margin: 0 0 10px; min-height: 1em; }
 /* ปีศาจแบบเฟรม: ตอนโจมตีให้ไฟ/อาวุธอยู่หน้าตัวละคร · จอแคบย่อมังกรไม่ให้ซ้อนตัวละคร */
 .g-mon.art.biting { z-index: 4; }
-@media (max-width: 560px) { .g-mon.art.boss:has(.m-smooth) { height: 47%; right: 5%; } }
+@media (max-width: 560px) { .g-mon.art.boss:has(.m-smooth) { height: 47%; right: 5%; max-width: 42%; } }
+
+.g-mon.art.boss:has(.m-fly) { bottom: 20%; }

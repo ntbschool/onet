@@ -206,9 +206,11 @@
       }
       const ART = window.HERO_ART && window.HERO_ART.monSVG ? window.HERO_ART : null;
       const setMonPose = (p) => monEl.querySelectorAll(".mpose").forEach((i) => { i.style.display = i.classList.contains("mp-" + p) ? "" : "none"; });
-      // บอส: มังกรเป็นหลัก สลับบอสเดิมบ้าง · ปีศาจเริ่มจากตัวที่ไม่ซ้ำกันในแต่ละเกม
-      const bossKey = ART && ART.bossKeys[Math.random() < .75 ? 0 : 1], monStart = ART ? Math.floor(Math.random() * ART.monKeys.length) : 0;
-      const monKey = (i) => i === S.total - 1 ? bossKey : ART.monKeys[(monStart + i) % ART.monKeys.length];
+      // บอส = ปีศาจประจำด่าน (ตัวเดียวกับบนป้ายด่าน) · ลูกน้องสุ่มลำดับใหม่ทุกเกม ไม่ซ้ำจนครบทุกตัว และไม่ใช่ตัวเดียวกับบอส
+      const bossKey = ART && (ART.MON[opts.boss] ? opts.boss : ART.bossKeys[Math.random() < .75 ? 0 : 1]);
+      const minions = ART ? ART.monKeys.filter((k) => k !== bossKey) : [];
+      for (let i = minions.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [minions[i], minions[j]] = [minions[j], minions[i]]; }
+      const monKey = (i) => i === S.total - 1 ? bossKey : minions[i % minions.length];
       if (ART) ART.monPreload(bossKey);
       function spawnMonster() {
         const boss = isBoss();
