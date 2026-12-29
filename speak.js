@@ -6,6 +6,8 @@
   const S = { api: "", cache: new Map(), loading: new Map(), cur: null };
   const player = new Audio();
   player.preload = "auto";
+  const RATE = 1.25, GAP = 0.16; // อ่านเร็วขึ้น (เสียงไม่แหลม) และย่นช่วงเงียบระหว่างคำให้ไม่เกิน GAP วินาที
+  player.defaultPlaybackRate = player.playbackRate = RATE;
   const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
   const synth = window.speechSynthesis || null;
   let thVoice = null;
@@ -34,6 +36,38 @@
       .replace(/\s+/g, " ").trim();
   }
 
+  /** ย่นช่วงเงียบใน WAV 16 บิต mono ถ้าเป็นรูปแบบอื่นคืนไฟล์เดิม */
+  function tighten(u8) {
+    try {
+      const v = new DataView(u8.buffer), tag = (p) => String.fromCharCode(u8[p], u8[p + 1], u8[p + 2], u8[p + 3]);
+      if (tag(0) !== "RIFF" || v.getUint16(20, true) !== 1 || v.getUint16(22, true) !== 1 || v.getUint16(34, true) !== 16) return u8;
+      let p = 12;
+      while (tag(p) !== "data") p += 8 + v.getUint32(p + 4, true);
+      const a = new Int16Array(u8.slice(p + 8, p + 8 + ((Math.min(v.getUint32(p + 4, true), u8.length - p - 8)) & ~1)).buffer);
+      const n = Math.round(v.getUint32(24, true) / 100), half = Math.round(GAP * 50); // ช่องละ 10 มิลลิวินาที
+      const out = new Int16Array(a.length);
+      let len = 0, quiet = 0;
+      const put = (from, to) => { const c = a.subarray(from, Math.min(to, a.length)); out.set(c, len); len += c.length; };
+      const flush = (end) => { // เก็บหัวและท้ายของช่วงเงียบไว้ ไม่ให้ปลายคำขาด
+        if (quiet <= half * 2) return put((end - quiet) * n, end * n);
+        put((end - quiet) * n, (end - quiet + half) * n); put((end - half) * n, end * n);
+      };
+      const total = Math.ceil(a.length / n);
+      for (let i = 0; i < total; i++) {
+        let loud = false;
+        for (let j = i * n; j < (i + 1) * n && j < a.length; j++) if (a[j] > 500 || a[j] < -500) { loud = true; break; }
+        if (!loud) { quiet++; continue; }
+        flush(i); quiet = 0; put(i * n, (i + 1) * n);
+      }
+      flush(total);
+      const w = new Uint8Array(p + 8 + len * 2), d = new DataView(w.buffer);
+      w.set(u8.subarray(0, p + 8));
+      w.set(new Uint8Array(out.buffer, 0, len * 2), p + 8);
+      d.setUint32(4, w.length - 8, true); d.setUint32(p + 4, len * 2, true);
+      return w;
+    } catch (e) { return u8; }
+  }
+
   function load(fileId) {
     if (S.cache.has(fileId)) return Promise.resolve(S.cache.get(fileId));
     if (S.loading.has(fileId)) return S.loading.get(fileId);
@@ -43,7 +77,7 @@
         if (!j || !j.data) throw new Error(j && j.error || "no audio");
         const bin = atob(j.data), u8 = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        const url = URL.createObjectURL(new Blob([u8], { type: j.mime || "audio/wav" }));
+        const url = URL.createObjectURL(new Blob([tighten(u8)], { type: j.mime || "audio/wav" }));
         S.cache.set(fileId, url);
         return url;
       })
@@ -68,7 +102,7 @@
   function sayWithDevice(btn, text) {
     if (!synth) return setState(btn, "");
     const u = new SpeechSynthesisUtterance(speakable(text));
-    u.lang = "th-TH"; u.rate = 0.9;
+    u.lang = "th-TH"; u.rate = 1.1;
     if (thVoice) u.voice = thVoice;
     u.onend = u.onerror = () => { if (S.cur === btn) { setState(btn, ""); S.cur = null; } };
     setState(btn, "playing");
