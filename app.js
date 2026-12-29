@@ -22,7 +22,10 @@
   };
   const lookOf = (id) => LOOK[id] || LOOK.math;
   const lookCss = (id) => { const [a, b, d] = lookOf(id); return `--a:${a};--b:${b};--d:${d}`; };
-  const monImg = (id) => h("img", { class: "st-mon", src: `img/ui/${lookOf(id)[3]}.webp`, alt: "", loading: "lazy" });
+  const monImg = (id) => {
+    const f = lookOf(id)[3], box = h("span", { class: "st-mon", "aria-hidden": "true" }, h("img", { src: `img/ui/${f}.webp?v=2`, alt: "" }));
+    return window.HERO_ART && HERO_ART.monLive ? HERO_ART.monLive(box, f.replace("mon_", ""), Object.keys(LOOK).indexOf(id) * 2) : box; // แต่ละป้ายกะพริบตาไม่พร้อมกัน
+  };
   // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
   const EXAMS = {
     onet: { label: "O-NET ป.6", tag: "O-NET", classes: ["ป.4", "ป.5", "ป.6"], sub: "ข้อสอบจริงย้อนหลัง จัดเป็นชุดตามตัวชี้วัด" },

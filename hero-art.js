@@ -187,5 +187,15 @@ window.HERO_ART = (() => {
     im.decode().then(() => { box.innerHTML = html; }).catch(() => {});
     return box;
   }
-  return { svg, still, idle, live, ids: Object.keys(A), A, monSVG, monPreload, monKeys: ["imp", "slime", "skel", "bat", "golem", "mush", "ghost", "gob"], bossKeys: ["dragon", "boss"], MON };
+  /** ปีศาจบนป้ายวิชา: box มีภาพนิ่งอยู่แล้ว พอแถบภาพท่ายืนโหลดเสร็จค่อยเปลี่ยนเป็นแบบขยับ (โหลดเฉพาะท่ายืน) */
+  function monLive(box, key, phase = 0) {
+    const M = MON[key], im = new Image();
+    im.src = monFile(key, "idle");
+    im.decode().then(() => {
+      box.innerHTML = `<svg viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${monFrames(key, "idle").replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`)}</svg>`;
+      if (M.fly) box.classList.add("fly");
+    }).catch(() => {});
+    return box;
+  }
+  return { svg, still, idle, live, monLive, ids: Object.keys(A), A, monSVG, monPreload, monKeys: ["imp", "slime", "skel", "bat", "golem", "mush", "ghost", "gob"], bossKeys: ["dragon", "boss"], MON };
 })();
