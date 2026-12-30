@@ -202,5 +202,5 @@ window.HERO_ART = (() => {
     }).catch(() => {});
     return box;
   }
-  return { svg, still, idle, live, monLive, ids: Object.keys(A), A, monSVG, monPreload, monKeys: ["imp", "slime", "skel", "bat", "golem", "mush", "ghost", "gob"], bossKeys: ["dragon", "boss"], MON, MON_ANIM, monFile };
+  return { svg, still, idle, live, monLive, ids: Object.keys(A), A, monSVG, monPreload, monKeys: ["imp", "slime", "skel", "bat", "golem", "mush", "ghost", "gob"], bossKeys: ["dragon", "boss"], MON, MON_ANIM, monFile, ANIM, POSES };
 })();

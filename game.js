@@ -224,7 +224,7 @@
           monEl.style.aspectRatio = ART.MON[key].w + " / " + ART.MON[key].h;
         } else monEl.innerHTML = boss ? BOSS : MONSTERS[S.stage % MONSTERS.length](M_COLORS[(S.stage * 3) % M_COLORS.length]);
         stage.classList.toggle("boss", boss);
-        if (boss && canUlt()) ULT.prepare(bossKey);
+        if (boss && canUlt()) ULT.prepare(bossKey, heroId);
         renderHud();
       }
       function scroll(px) {
@@ -251,11 +251,11 @@
       }
       const gap = () => monEl.getBoundingClientRect().left - heroEl.getBoundingClientRect().right;
 
-      // ท่าไม้ตายตอนฟันบอสครั้งสุดท้าย (ตอนนี้มีของอัศวิน) · เครื่องที่ตั้งลดการเคลื่อนไหว หรือโหลดไม่ทัน ใช้ท่าฟันปกติ
-      const canUlt = () => window.ULT && ART && heroId === "knight" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // ท่าไม้ตายตอนฟันบอสครั้งสุดท้าย · เครื่องที่ตั้งลดการเคลื่อนไหว หรือโหลดไม่ทัน ใช้ท่าฟันปกติ
+      const canUlt = () => window.ULT && ART && ULT.ids.includes(heroId) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
       async function ultimate() {
         if (!isBoss() || S.hp !== 1 || !canUlt()) return false;
-        if (!await Promise.race([ULT.prepare(bossKey), wait(2500)])) return false;
+        if (!await Promise.race([ULT.prepare(bossKey, heroId), wait(2500)])) return false;
         await wait(450);
         if (!alive()) return true;
         if (!muted()) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { /* */ } }
