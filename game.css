@@ -227,3 +227,10 @@ body:has(.navbar.compact) .g-stage { top: calc(34px + var(--safe-top)); }
 @media (max-width: 560px) { .g-mon.art.boss:has(.m-smooth) { height: 47%; right: 5%; max-width: 42%; } }
 
 .g-mon.art.boss:has(.m-fly) { bottom: 20%; }
+
+/* ท่าไม้ตายตอนชนะบอส (ult.js) */
+.g-ult { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: #04061a; animation: g-ult-in .18s ease-out; }
+.g-ult.out { opacity: 0; transition: opacity .25s; pointer-events: none; }
+.g-ult canvas { display: block; width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; }
+.g-ult button { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); min-width: 84px; min-height: 44px; padding: 0 18px; border: 2px solid rgba(255,255,255,.7); border-radius: 99px; background: rgba(4,8,38,.6); color: #fff; font: 600 16px/1 Mitr, "Noto Sans Thai", sans-serif; cursor: pointer; }
+@keyframes g-ult-in { from { opacity: 0; } }

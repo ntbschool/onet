@@ -224,6 +224,7 @@
           monEl.style.aspectRatio = ART.MON[key].w + " / " + ART.MON[key].h;
         } else monEl.innerHTML = boss ? BOSS : MONSTERS[S.stage % MONSTERS.length](M_COLORS[(S.stage * 3) % M_COLORS.length]);
         stage.classList.toggle("boss", boss);
+        if (boss && canUlt()) ULT.prepare(bossKey);
         renderHud();
       }
       function scroll(px) {
@@ -250,7 +251,23 @@
       }
       const gap = () => monEl.getBoundingClientRect().left - heroEl.getBoundingClientRect().right;
 
+      // ท่าไม้ตายตอนฟันบอสครั้งสุดท้าย (ตอนนี้มีของอัศวิน) · เครื่องที่ตั้งลดการเคลื่อนไหว หรือโหลดไม่ทัน ใช้ท่าฟันปกติ
+      const canUlt = () => window.ULT && ART && heroId === "knight" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      async function ultimate() {
+        if (!isBoss() || S.hp !== 1 || !canUlt()) return false;
+        if (!await Promise.race([ULT.prepare(bossKey), wait(2500)])) return false;
+        await wait(450);
+        if (!alive()) return true;
+        if (!muted()) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { /* */ } }
+        stage.classList.remove("idle");
+        const show = ULT.play(muted() ? null : actx);
+        S.hp = 0; S.ult = true; renderHud(); monEl.style.visibility = "hidden";
+        await show;
+        return true;
+      }
+
       async function attack() {
+        if (await ultimate()) return true;
         stage.classList.remove("idle");
         const lunge = heroEl.querySelector("svg").dataset.lunge; // ตัวที่ดาบยื่นยาวกว่ากรอบ กำหนดระยะหยุดเอง
         const dx = gap() + (lunge == null ? .35 : +lunge) * heroEl.offsetWidth;
@@ -443,7 +460,7 @@
 
       function end(win) {
         stage.classList.remove("idle");
-        (win ? SFX.win : SFX.lose)();
+        if (!S.ult) (win ? SFX.win : SFX.lose)();
         if (win) burst(heroEl, 24);
         else { setPose("hurt"); heroEl.classList.add("down"); }
         if (win) setPose("windup");
