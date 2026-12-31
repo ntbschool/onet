@@ -523,8 +523,8 @@
   }
   const bookButton = () => window.OnetX ? h("button", { class: "cert-cta book", onclick: () => go("#/m") },
     h("span", { class: "cc-medal", "aria-hidden": "true" }, h("img", { src: "img/ui/mon_dragon.webp?v=2", alt: "" })),
-    h("span", { class: "cc-body" }, h("b", {}, "สมุดสะสมปีศาจ"), h("span", {}, "ปราบตัวไหนได้การ์ดตัวนั้น สะสมให้ครบ 10 ใบ")), chevron()) : null;
-  function monCard(key, rank, where) {
+    h("span", { class: "cc-body" }, h("b", {}, "สมุดสะสมปีศาจ"), h("span", {}, "ปราบตัวไหนได้การ์ดตัวนั้น สะสมให้ครบทุกใบ")), chevron()) : null;
+  function monCard(key, rank, where, seen) {
     const M = OnetX.MONS[key], A = window.HERO_ART, from = document.activeElement;
     const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); removeEventListener("hashchange", close); if (from && from.isConnected) from.focus({ preventScroll: true }); };
     const onKey = (e) => { if (e.key === "Escape") close(); };
@@ -533,7 +533,7 @@
       h("div", { class: `pin-card mc-big r${rank}`, role: "dialog", "aria-modal": "true", "aria-label": rank ? M.n : "ปีศาจที่ยังไม่เจอ", style: OnetX.tint(key) },
         h("div", { class: "mb-pic", html: A ? A.monSVG(key) : "" }),
         h("h3", {}, rank ? M.n : "???"), h("div", { class: "mb-t" }, rank ? M.t : "ยังไม่เจอปีศาจตัวนี้"),
-        h("p", {}, rank ? M.d : "", rank ? h("br") : "", rank === 2 ? "คุณมีการ์ดทองของตัวนี้แล้ว" : where ? `ชนะบอสด่าน “${where}” เพื่อรับการ์ดทอง` : rank ? "ปราบแล้ว" : "ลองเล่นด่านใหม่ ๆ เพื่อตามหา"),
+        h("p", {}, rank ? M.d : "", rank ? h("br") : "", rank === 2 ? "คุณมีการ์ดทองของตัวนี้แล้ว" : where ? `ชนะบอสด่าน “${where}” เพื่อรับการ์ดทอง` : rank ? "ปราบแล้ว" : seen ? `พบได้ในด่าน “${seen}”` : "ตัวนี้อยู่ในด่านของชั้นอื่น"),
         btn));
     document.addEventListener("keydown", onKey); addEventListener("hashchange", close); document.body.append(ov); btn.focus();
   }
@@ -544,15 +544,17 @@
     try { st = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
     if (st && st.guest) st = null;
     const draw = (note) => {
-      const r = cardRanks(st, idx), subs = idx.subjects.filter((s) => examOf(s.subject).classes.includes(st.class)), gold = {}; // บอสที่ชั้นนี้เจอได้ → ด่านที่ควรไปเล่น
+      const r = cardRanks(st, idx), subs = idx.subjects.filter((s) => examOf(s.subject).classes.includes(st.class)), gold = {}, near = {}; // near = ตัวที่เป็นลูกน้องในด่านไหน (ชั้นที่มีชุดข้อสอบน้อยเจอปีศาจไม่ครบทุกตัว) · gold = บอสที่ชั้นนี้เจอได้ → ด่านที่ควรไปเล่น
       const marks = starsOf(st);
-      subs.forEach((s) => (s.sets || []).forEach((t, i, a) => { const b = monOfSet(s.subject, i, a.length).replace("mon_", ""); if (!gold[b] || (!marks[t.id] && marks[gold[b].id])) gold[b] = { id: t.id, name: `${subjMeta(s.subject).name}: ${topicOf(t.id, t.title, t.description)}` }; }));
+      subs.forEach((s) => (s.sets || []).forEach((t, i, a) => { const b = monOfSet(s.subject, i, a.length).replace("mon_", ""); const at = { id: t.id, name: `${subjMeta(s.subject).name}: ${topicOf(t.id, t.title, t.description)}` };
+        if (!gold[b] || (!marks[t.id] && marks[gold[b].id])) gold[b] = at; OnetX.minions(t.id, b, OnetX.plan(t.count).normal).forEach((k) => { near[k] = near[k] || at; }); }));
+      const can = OnetX.KEYS.filter((k) => gold[k] || near[k] || r[k]);
       const got = OnetX.KEYS.filter((k) => r[k]).length, gk = Object.keys(gold), gg = gk.filter((k) => r[k] === 2).length;
       const bar = (label, a, b, k) => h("div", {}, label, " ", h("b", {}, a), ` / ${b}`, h("i", { style: `--w:${b ? a / b * 100 : 0}%;--k:${k}` }));
       box.replaceChildren(h("section", { class: "album" },
         h("div", { class: "al-top" }, h("span", {}, `สมุดของ ${stuLabel(st)}`), h("button", { class: "linkbtn", onclick: pick }, "เปลี่ยนชื่อ")),
-        h("div", { class: "al-sum" }, bar("การ์ดที่มี", got, OnetX.KEYS.length, "#2F6BEA"), bar("การ์ดทอง", gg, gk.length, "#F5B400")),
-        h("div", { class: "al-grid" }, OnetX.KEYS.map((k) => { const c = OnetX.card(k, r[k], { tag: "button" }); c.type = "button"; c.onclick = () => monCard(k, r[k], gold[k] && gold[k].name); return c; })),
+        h("div", { class: "al-sum" }, bar("การ์ดที่มี", got, can.length, "#2F6BEA"), bar("การ์ดทอง", gg, gk.length, "#F5B400")),
+        h("div", { class: "al-grid" }, OnetX.KEYS.map((k) => { const c = OnetX.card(k, r[k], { tag: "button", hint: can.includes(k) ? "" : "ด่านชั้นอื่น" }); c.type = "button"; c.onclick = () => monCard(k, r[k], gold[k] && gold[k].name, near[k] && near[k].name); return c; })),
         h("p", { class: "al-how" }, note ? [note, h("br")] : null, "ปราบปีศาจตัวไหนในเกม ได้การ์ดตัวนั้น ", h("b", {}, "ชนะตอนที่มันเป็นบอส ได้การ์ดทอง"), " แตะการ์ดเพื่อดูว่าต้องไปด่านไหน")));
     };
     const show = () => { const me = st; draw(); pullMarks(st).then(() => { if (location.hash === here && st === me) draw(); }, () => { if (location.hash === here && st === me) draw("ยังโหลดคะแนนล่าสุดไม่ได้ แสดงเท่าที่จำไว้ในเครื่องนี้"); }); };
