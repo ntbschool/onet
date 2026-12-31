@@ -197,7 +197,7 @@ window.HERO_ART = (() => {
       const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); ok(); } }, { rootMargin: "200px" });
       io.observe(box);
     }).then(load).then(() => {
-      box.innerHTML = `<svg viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${monFrames(key, "idle").replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`)}</svg>`;
+      box.innerHTML = `<svg viewBox="0 0 ${M.w} ${M.h}" preserveAspectRatio="${box.dataset.par || "xMaxYMax"} meet" aria-hidden="true">${monFrames(key, "idle").replace('data-loop="1"', `data-loop="1" data-phase="${phase}"`)}</svg>`;
       if (M.fly) box.classList.add("fly");
     }).catch(() => {});
     return box;

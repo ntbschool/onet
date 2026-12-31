@@ -176,7 +176,7 @@ body:has(.navbar.compact) .g-stage { top: calc(46px + var(--safe-top)); }
 .g-end-icon { font-size: 68px; }
 .g-end h2 { font-size: 32px; font-weight: 700; color: var(--ink); } .g-end.win h2 { color: #8A5200; }
 .g-stars { font-size: 58px; line-height: 1.2; } .g-stars span { display: inline-block; } .g-stars .on { color: #FFBE1A; text-shadow: 0 4px 0 #C97C00; animation: ui-star .5s cubic-bezier(.3,1.8,.5,1) backwards; }
-.g-stars span:nth-child(2) { font-size: 1.25em; animation-delay: .2s; } .g-stars span:nth-child(3) { animation-delay: .4s; }
+.g-stars { font-size: 48px; letter-spacing: 2px; } .g-stars.many { font-size: 34px; max-width: 290px; margin-inline: auto; } .g-stars span:nth-child(2n) { animation-delay: .15s; } .g-stars span:nth-child(3n) { animation-delay: .3s; }
 @keyframes ui-star { from { transform: scale(0) rotate(-90deg); } }
 .g-score div { border-radius: 18px; padding: 10px 4px; } .g-score b { font: 600 28px var(--game); color: var(--ink); }
 .cert-win { border-radius: 24px; } .g-end .cert-win { margin: 8px 0 20px; text-align: left; }

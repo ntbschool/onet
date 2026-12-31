@@ -464,7 +464,6 @@
         if (win) burst(heroEl, 24);
         else { setPose("hurt"); heroEl.classList.add("down"); }
         if (win) setPose("windup");
-        const stars = win ? S.hearts : 0;
         const saveNote = el("div", "g-save", opts.onFinish && S.answered ? "กำลังบันทึกคะแนน…" : "");
         if (opts.onFinish && S.answered) Promise.resolve(opts.onFinish({ win, correct: S.correct, answered: S.answered, wrong: S.wrongIds, asked: S.asked, seconds: (Date.now() - S.t0) / 1000 }))
           .then((r) => {
@@ -475,11 +474,11 @@
         const box = el("div", "g-end " + (win ? "win" : "lose"), `
           <div class="g-end-icon">${win ? "🏆" : "💫"}</div>
           <h2>${win ? "ชนะบอสใหญ่แล้ว!" : "หัวใจหมดแล้ว"}</h2>
-          ${win ? `<div class="g-stars">${[1, 2, 3].map((i) => `<span class="${i <= stars ? "on" : ""}">★</span>`).join("")}</div>` : `<p>ผ่านไปได้ ${S.stage} ด่าน จาก ${S.total} ด่าน ลองใหม่อีกครั้งนะ!</p>`}
+          ${win ? `<div class="g-stars${questions.length > 6 ? " many" : ""}" role="img" aria-label="ถูกตั้งแต่ครั้งแรก ${questions.length - S.wrongIds.length} จาก ${questions.length} ข้อ">${questions.map((q) => `<span class="${S.wrongIds.includes(q.id) ? "" : "on"}">★</span>`).join("")}</div>` : `<p>ผ่านไปได้ ${S.stage} ด่าน จาก ${S.total} ด่าน ลองใหม่อีกครั้งนะ!</p>`}
           <div class="g-score"><div><b>${S.correct}</b><span>ตอบถูก</span></div><div><b>${S.answered}</b><span>ตอบทั้งหมด</span></div><div><b>${S.answered ? Math.round(S.correct / S.answered * 100) : 0}%</b><span>ความแม่นยำ</span></div></div>`);
         const again = el("button", "g-btn big", "เล่นอีกครั้ง"); again.onclick = () => play(normalCount, bossHp);
         const change = el("button", "g-btn tinted", "เปลี่ยนตัวละคร"); change.onclick = screenSelect;
-        const back = el("button", "g-btn plain", "เลือกชุดอื่น"); back.onclick = () => opts.onExit && opts.onExit();
+        const back = el("button", "g-btn plain", "กลับแผนที่"); back.onclick = () => opts.onExit && opts.onExit();
         box.append(saveNote, again, change, back);
         panel.append(box);
         box.scrollIntoView({ behavior: "smooth", block: "nearest" });

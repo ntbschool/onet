@@ -26,8 +26,8 @@
   // ปีศาจประจำด่าน (เป็นบอสของด่านนั้นในเกมด้วย): เริ่มต่อจากตัวประจำวิชา วนไม่ซ้ำ · ด่านสุดท้ายเป็นมังกร
   const MON_ORDER = ["mon_slime", "mon_skel", "mon_mush", "mon_imp", "mon_bat", "mon_golem", "mon_gob", "mon_ghost", "boss"];
   const monOfSet = (id, k, n) => k === n - 1 ? "mon_dragon" : MON_ORDER[(MON_ORDER.indexOf(lookOf(id)[3]) + 1 + k) % MON_ORDER.length];
-  const monPic = (f, phase) => {
-    const box = h("span", { class: "st-mon", "aria-hidden": "true" }, h("img", { src: `img/ui/${f}.webp?v=2`, alt: "" }));
+  const monPic = (f, phase, par) => {
+    const box = h("span", { class: "st-mon", "aria-hidden": "true", "data-par": par }, h("img", { src: `img/ui/${f}.webp?v=2`, alt: "" }));
     return window.HERO_ART && HERO_ART.monLive ? HERO_ART.monLive(box, f.replace("mon_", ""), phase) : box; // แต่ละป้ายกะพริบตาไม่พร้อมกัน
   };
   // การสอบ: ชื่อที่แสดง + ชั้นที่เลือกชื่อนักเรียนได้
@@ -406,28 +406,83 @@
     loadStudents().catch(() => {}); // โหลดรายชื่อรอไว้
     if (!s) return go("#/");
     setNav({ title: meta.name, back: "#/", backLabel: "วิชา" });
+    const sets = s.sets || [], here = location.hash;
+    // ธงและดาวของนักเรียนที่เลือกชื่อไว้ล่าสุดในแท็บนี้
+    let st = null;
+    try { st = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
+    if (st && (st.guest || !examOf(subj).classes.includes(st.class))) st = null;
+    const fresh = sessionStorage.getItem("onet_fresh"); sessionStorage.removeItem("onet_fresh");
+    const mapBox = h("div"), prog = h("p"), bar = h("i"), who = h("button", { class: "wm-who", onclick: async () => {
+      const x = await pickStudent(subj); if (!x || x.guest) return;
+      sessionStorage.setItem("onet_game_stu", JSON.stringify(x)); st = x; show(); } });
+    const draw = (marks) => {
+      const won = sets.filter((t) => marks[t.id]).length;
+      prog.textContent = st ? `พิชิตแล้ว ${won} จาก ${sets.length} เกาะ` : (sets.length > 1 ? `${sets.length} เกาะ เลือกเกาะไหนก่อนก็ได้` : "แตะที่เกาะเพื่อเริ่มเล่น");
+      bar.style.width = won / sets.length * 100 + "%"; bar.parentNode.hidden = !st;
+      who.textContent = st ? `แผนที่ของ ${stuLabel(st)} · เปลี่ยนชื่อ` : "เลือกชื่อ เพื่อดูดาวของฉัน";
+      const map = OnetMap.build({ sets, theme: subj, marks, fresh,
+        mon: (k) => monPic(monOfSet(subj, k, sets.length), k * 2, "xMidYMax"), onPick: (k) => stageCard(subj, sets, k, marks[sets[k].id]) });
+      map.style.cssText += ";" + lookCss(subj);
+      mapBox.replaceChildren(map); map.place();
+      return map;
+    };
+    const show = () => {
+      const local = starsOf(st), me = st;
+      draw(local);
+      if (st) fromApi(`action=certs&student=${enc(st.id)}`).then((d) => { // ดาวจากคะแนนที่บันทึกไว้ เล่นจากเครื่องไหนก็เห็น
+        if (location.hash !== here || st !== me) return;
+        const far = ((d.progress || []).find((o) => o.subject === subj) || {}).marks || {}, all = { ...local };
+        Object.keys(far).forEach((id) => { all[id] = better(all[id], far[id]); });
+        if (JSON.stringify(all) !== JSON.stringify(local)) { saveStars(st, all); draw(all); }
+      }).catch(() => {});
+    };
+    if (sets.length) setTimeout(() => { // กลับมาจากเกมที่เพิ่งชนะ: เลื่อนไปที่เกาะนั้น
+      const n = mapBox.querySelector(".wm-node.fresh");
+      if (st && n && location.hash === here && n.getBoundingClientRect().bottom > innerHeight) n.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }, 350);
     render(
       h("section", { class: "world", style: lookCss(subj) },
         h("span", { class: "w-exam" }, examOf(subj).label),
         h("h1", { class: "large-title" }, meta.name),
-        h("p", {}, (s.sets || []).length ? `${s.sets.length} ด่าน เลือกแล้วลุยเลย` : "ยังไม่มีด่านที่เปิดให้เล่น"),
+        sets.length ? [prog, h("div", { class: "wm-bar" }, bar), who] : h("p", {}, "ยังไม่มีด่านที่เปิดให้เล่น"),
         monImg(subj)),
-      (s.sets || []).length ? h("div", { class: "ind-grid" }, s.sets.map((t, k) => {
-        const code = "set:" + t.id;
-        return h("button", { class: "ind-tile set-tile", style: lookCss(subj), onclick: () => playSet(subj, code), "aria-label": `เล่น ${t.title} ${t.count} ข้อ` },
-          h("span", { class: "ind-top" }, h("span", { class: "lv" }, k + 1), h("span", { class: "lv-n" }, `${t.count} ข้อ`), monPic(monOfSet(subj, k, s.sets.length), k * 2)),
-          h("span", { class: "ind-name" }, t.title),
-          t.description ? h("span", { class: "ind-code" }, t.description) : null,
-          h("span", { class: "ind-foot" }, h("span", { class: "ind-count" }, "เริ่มเล่น")));
-      })) : null,
+      sets.length ? mapBox : null,
       (idx.books || []).filter((b) => b.subject === subj).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books.filter((b) => b.subject === subj), false)] : null,
       footer(),
     );
+    if (sets.length) show();
+  }
+
+  // ดาวของนักเรียนแต่ละคน (จำไว้ในเครื่องด้วย แผนที่จะได้ขึ้นทันทีไม่ต้องรอเน็ต)
+  const starsOf = (st) => { try { return (st && JSON.parse(localStorage.getItem("onet_marks_" + st.id))) || {}; } catch { return {}; } };
+  const better = (a, b) => (!a || OnetMap.right(b) > OnetMap.right(a) ? b : a); // เก็บรอบที่ถูกมากที่สุด
+  const saveStars = (st, all) => { try { localStorage.setItem("onet_marks_" + st.id, JSON.stringify(all)); } catch { /* เต็ม/ปิดไว้ */ } };
+
+  /** แตะด่านบนแผนที่ → การ์ดรายละเอียดด่าน แล้วค่อยเริ่มเล่น */
+  function stageCard(subj, sets, k, mark) {
+    const t = sets[k], from = document.activeElement;
+    const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (from) from.focus({ preventScroll: true }); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    const play = h("button", { class: "btn gold", onclick: () => { close(); playSet(subj, "set:" + t.id); } }, mark ? "เล่นอีกครั้ง" : "เริ่มเล่น");
+    const ov = h("div", { class: "pin-overlay", onclick: (e) => { if (e.target === ov) close(); } },
+      h("div", { class: "pin-card wm-card", role: "dialog", "aria-modal": "true", "aria-label": t.title, style: lookCss(subj) },
+        monPic(monOfSet(subj, k, sets.length), 0, "xMidYMax"),
+        h("span", { class: "wm-lv" }, `${t.count} ข้อ`),
+        h("h3", {}, OnetMap.glue(t.title)), t.description ? h("p", {}, t.description) : null,
+        mark ? [h("div", { html: OnetMap.starRow(t.count, mark) }), h("div", { class: "wm-ok" }, `ตอบถูก ${OnetMap.right(mark)} จาก ${t.count} ข้อ`)] : null,
+        play, h("button", { class: "btn tinted", onclick: close }, "ดูแผนที่ต่อ")));
+    document.addEventListener("keydown", onKey); document.body.append(ov); play.focus();
   }
 
   const footer = () => h("p", { class: "footer-note" }, h("b", {}, SCHOOL.name), h("br"), `ข้อสอบ O-NET ป.6 ปีการศึกษา ${yearRange} จากสถาบันทดสอบทางการศึกษาแห่งชาติ (สทศ.)`, h("br"), "คำอธิบายเฉลยและตัวชี้วัดจัดทำเพื่อการฝึกในโรงเรียน");
 
   // ---------- โหมดเกม ----------
+  /** ชนะบอส: ปักธงบนแผนที่ · ดาว 1 ดวงต่อ 1 ข้อ ข้อที่เคยตอบผิดในรอบนั้นเป็นดาวเทา เก็บรอบที่ดีที่สุด */
+  function keepStars(st, id, r, qs) {
+    const all = starsOf(st); all[id] = better(all[id], qs.map((q) => (r.wrong.includes(q.id) ? 0 : 1)).join("")); saveStars(st, all);
+
+    sessionStorage.setItem("onet_fresh", id);
+  }
   let saving = 0; // กำลังส่งคะแนนอยู่กี่รายการ (ห้ามโหลดหน้าใหม่ระหว่างนี้)
   async function screenGame(subj, code) {
     const ind = await getGroup(subj, code);
@@ -441,7 +496,7 @@
     const sets = ((await loadIndex()).subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
     const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
     window.OnetGame.start(box, { questions: ind.questions, title, boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
-      onFinish: (r) => student.guest ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
+      onFinish: (r) => (r.win && !student.guest && ind.isSet && keepStars(student, code.slice(4), r, ind.questions), student.guest) ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
         .then((d) => ({ saved: true, node: certBox(d, student) }))).finally(() => { saving--; }) });
   }
