@@ -49,6 +49,7 @@
 .wm-card h3 { line-height: 1.35; } .wm-card h3, .wm-card p { text-wrap: balance; }
 .wm-card .wm-lv { display: inline-block; font: 600 15px/1 var(--game); color: #fff; background: var(--b); border-radius: 99px; padding: 6px 14px 7px; margin-bottom: 8px; }
 .wm-card p { font-size: 16px; line-height: 1.5; color: var(--label2); margin: 6px 0 0; }
+.wm-card .wm-code { font-size: 14px; }
 .wm-card .wm-stars { --s: 34px; margin-top: 10px; }
 .wm-card .wm-ok { font: 500 16px/1.4 var(--game); color: var(--ink); margin-top: 4px; }
 .wm-card .btn { width: 100%; margin-top: 16px; }

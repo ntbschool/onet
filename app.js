@@ -145,7 +145,17 @@
     const data = await loadSubject(subj);
     return data.indicators.find((i) => i.code === code) || null;
   }
-  const groupLabel = (ind, code) => (ind && ind.isSet ? ind.text : code);
+  /* ชุดที่ครูตั้งชื่อเป็นรหัส "มาตรฐาน ค …" → แสดงชื่อเรื่องให้นักเรียนแทน (ชื่อในหน้าครูไม่เปลี่ยน)
+     ถ้าครูแก้ชื่อชุดเป็นอย่างอื่น จะใช้ชื่อของครู · ชุดใหม่ที่ไม่อยู่ในรายการ ใช้คำอธิบายชุดแทน */
+  const TOPIC = {
+    "set-28b428c0": "บวก ลบ คูณ หารระคน", "set-94ccd3e8": "โจทย์ปัญหาทศนิยม", "set-f357bae9": "โจทย์ปัญหาอัตราส่วน",
+    "set-69c94b87": "โจทย์ปัญหาร้อยละ", "set-0977b56c": "เปรียบเทียบและเรียงลำดับเศษส่วน", "set-78acbbb7": "แบบรูปของจำนวน",
+    "set-ff5f40da": "โจทย์ปัญหาเรื่องเวลา", "set-bfabfeb8": "โจทย์ปัญหาความยาว", "set-4eed435c": "โจทย์ปัญหาน้ำหนัก",
+    "set-7e62537f": "ปริมาตรทรงสี่เหลี่ยมมุมฉาก", "set-e33fa6b3": "ความยาวรอบรูปและพื้นที่รูปหลายเหลี่ยม", "set-37b5d671": "ความยาวรอบวงและพื้นที่วงกลม",
+    "set-4aea7a9c": "ชนิดและสมบัติของรูปสี่เหลี่ยม", "set-9fb93f56": "การอ่านกราฟเส้น", "set-86994fba": "แผนภูมิรูปวงกลม",
+  };
+  const topicOf = (id, title, desc) => (/^\s*มาตรฐาน/.test(title) ? TOPIC[id] || String(desc || "").trim() || title : title);
+  const groupLabel = (ind, code) => (ind && ind.isSet ? topicOf(code.slice(4), ind.text, ind.description) : code);
   async function loadSubject(id) {
     if (!subjectCache[id]) {
       try { subjectCache[id] = await fromApi(`action=subject&s=${enc(id)}`); }
@@ -406,7 +416,7 @@
     loadStudents().catch(() => {}); // โหลดรายชื่อรอไว้
     if (!s) return go("#/");
     setNav({ title: meta.name, back: "#/", backLabel: "วิชา" });
-    const sets = s.sets || [], here = location.hash;
+    const sets = (s.sets || []).map((t) => { const name = topicOf(t.id, t.title, t.description); return name === t.title ? t : { ...t, title: name, code: t.title }; }), here = location.hash;
     // ธงและดาวของนักเรียนที่เลือกชื่อไว้ล่าสุดในแท็บนี้
     let st = null;
     try { st = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
@@ -468,7 +478,7 @@
       h("div", { class: "pin-card wm-card", role: "dialog", "aria-modal": "true", "aria-label": t.title, style: lookCss(subj) },
         monPic(monOfSet(subj, k, sets.length), 0, "xMidYMax"),
         h("span", { class: "wm-lv" }, `${t.count} ข้อ`),
-        h("h3", {}, OnetMap.glue(t.title)), t.description ? h("p", {}, t.description) : null,
+        h("h3", {}, OnetMap.glue(t.title)), t.description && t.description !== t.title ? h("p", {}, t.description) : null, t.code ? h("p", { class: "wm-code" }, OnetMap.glue(t.code)) : null,
         mark ? [h("div", { html: OnetMap.starRow(t.count, mark) }), h("div", { class: "wm-ok" }, `ตอบถูก ${OnetMap.right(mark)} จาก ${t.count} ข้อ`)] : null,
         play, h("button", { class: "btn tinted", onclick: close }, "ดูแผนที่ต่อ")));
     document.addEventListener("keydown", onKey); document.body.append(ov); play.focus();
@@ -494,7 +504,7 @@
     try { student = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
     if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
     const sets = ((await loadIndex()).subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
-    const title = ind.isSet ? ind.text : `${code} ${ind.text}`;
+    const title = ind.isSet ? groupLabel(ind, code) : `${code} ${ind.text}`;
     window.OnetGame.start(box, { questions: ind.questions, title, boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => (r.win && !student.guest && ind.isSet && keepStars(student, code.slice(4), r, ind.questions), student.guest) ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
