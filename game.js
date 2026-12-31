@@ -134,6 +134,7 @@
       return;
     }
     const alive = () => root.isConnected;
+    const scn = opts.bg ? ` scn bg-${opts.bg}` : ""; // ฉากตามวิชา (game.css .bg-*)
     let heroId = localStorage.getItem("onet_game_hero") || HEROES[0].id;
     if (!HEROES.some((x) => x.id === heroId)) heroId = HEROES[0].id;
 
@@ -144,7 +145,7 @@
       root.innerHTML = "";
       const wrap = el("div", "g-select");
       wrap.append(el("h2", "g-h2", "เลือกตัวละครของคุณ"), el("p", "g-sub", [opts.student ? `👤 ${opts.student}` : "", opts.title ? `ด่าน: ${opts.title}` : ""].filter(String).join(" · ")));
-      const show = el("div", "g-show idle");
+      const show = el("div", "g-show idle" + scn);
       const paintShow = () => { const x = HEROES.find((y) => y.id === heroId); show.innerHTML = `<div class="g-show-name"><b>${x.name}</b><span>${x.tag}</span></div><div class="g-show-pic">${heroSVG(x)}</div>`; };
       paintShow();
       const grid = el("div", "g-heroes");
@@ -173,7 +174,7 @@
       const S = { hearts: 3, stage: 0, total: normalCount + 1, hp: 1, maxHp: 1, correct: 0, answered: 0, wrongIds: [], asked: [], t0: Date.now(),
         pool: shuffle(questions), missed: [], offset: 0, busy: false };
       root.innerHTML = "";
-      const stage = el("div", "g-stage idle");
+      const stage = el("div", "g-stage idle" + scn);
       const layers = ["sky", "clouds", "far", "mid", "ground", "motes"].map((k) => { const d = el("div", "g-layer g-" + k); stage.append(d); return d; });
       const [, lClouds, lFar, lMid, lGround] = layers;
       const heroEl = el("div", "g-hero", heroSVG(hero));
@@ -230,7 +231,7 @@
       function scroll(px) {
         lClouds.style.backgroundPositionX = -px * .08 + "px";
         lFar.style.backgroundPositionX = -px * .2 + "px";
-        lMid.style.backgroundPositionX = -px * .5 + "px";
+        lMid.style.backgroundPositionX = scn ? `calc(var(--px) - ${px * .3}px)` : -px * .5 + "px"; // ฉากรายวิชาเริ่มที่กลางภาพ
         lGround.style.backgroundPositionX = -px + "px";
       }
       function popText(text, cls, target) {

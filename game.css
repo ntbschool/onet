@@ -52,6 +52,17 @@
 .g-ground { top: auto; height: 23.53%; }
 .g-ground::before { background-image: url(img/bg/day_ground.webp); }
 .g-ground::after { background-image: url(img/bg/boss_ground.webp); }
+/* ฉากแยกตามวิชา (tools/battlebg/cut.py): ฉากหลังชิ้นเดียว + พื้นทางเดิน · ภาพ 1 รอบ = 3.84 เท่าของความสูงฉาก */
+.bg-math { --d: url(img/bg/math_day.webp?v=1); --dg: url(img/bg/math_day_g.webp?v=1); --b: url(img/bg/math_boss.webp?v=1); --bg: url(img/bg/math_boss_g.webp?v=1); }
+.bg-science { --d: url(img/bg/science_day.webp?v=1); --dg: url(img/bg/science_day_g.webp?v=1); --b: url(img/bg/science_boss.webp?v=1); --bg: url(img/bg/science_boss_g.webp?v=1); }
+.bg-tech { --d: url(img/bg/tech_day.webp?v=1); --dg: url(img/bg/tech_day_g.webp?v=1); --b: url(img/bg/tech_boss.webp?v=1); --bg: url(img/bg/tech_boss_g.webp?v=1); }
+.bg-lang { --d: url(img/bg/lang_day.webp?v=1); --dg: url(img/bg/lang_day_g.webp?v=1); --b: url(img/bg/lang_boss.webp?v=1); --bg: url(img/bg/lang_boss_g.webp?v=1); }
+.g-stage.scn { --tile: calc(var(--sh) * 3.84); --px: calc(50% + var(--tile) / 4); }
+.scn .g-sky, .scn .g-clouds, .scn .g-far { display: none; }
+.scn .g-mid { bottom: 18.7%; }
+.scn .g-ground { height: 18.75%; box-shadow: 0 -10px 22px rgba(20,30,60,.16); }
+.scn .g-mid::before { background-image: linear-gradient(to top, rgba(255,255,255,.30), rgba(255,255,255,.08) 70%), var(--d); } /* หมอกบาง ๆ ให้ตัวละครเด่น */ .scn .g-mid::after { background-image: var(--b); }
+.scn .g-ground::before { background-image: var(--dg); } .scn .g-ground::after { background-image: var(--bg); }
 /* ละอองแสง / สะเก็ดไฟ ลอยขึ้นช้า ๆ */
 .g-motes { bottom: -260px; animation: g-mote 14s linear infinite; pointer-events: none; }
 @keyframes g-mote { to { translate: 0 -260px; } }

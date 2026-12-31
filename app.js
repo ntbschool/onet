@@ -505,7 +505,7 @@
     if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
     const sets = ((await loadIndex()).subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
     const title = ind.isSet ? groupLabel(ind, code) : `${code} ${ind.text}`;
-    window.OnetGame.start(box, { questions: ind.questions, title, boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
+    window.OnetGame.start(box, { questions: ind.questions, title, bg: { math: "math", nt_math: "math", science: "science", technology: "tech" }[subj] || "lang", boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => (r.win && !student.guest && ind.isSet && keepStars(student, code.slice(4), r, ind.questions), student.guest) ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
         .then((d) => ({ saved: true, node: certBox(d, student) }))).finally(() => { saving--; }) });
