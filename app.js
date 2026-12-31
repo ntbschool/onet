@@ -343,6 +343,7 @@
     show(await pickStudent()); // เครื่องใช้ร่วมกัน: เลือกชื่อทุกครั้ง
   }
 
+  const titleArt = (img) => (window.OnetLobby ? OnetLobby.art(img) : img);
   async function screenHome() {
     setNav({});
     navRight.replaceChildren(adminButton());
@@ -360,7 +361,7 @@
 
     render(
       h("section", { class: "lobby" },
-        h("h1", {}, h("img", { src: "img/title.webp", srcset: "img/title_m.webp 900w, img/title.webp 1536w", sizes: "(max-width: 600px) 115vw, 900px", width: 1536, height: 1024, alt: "ผจญภัยคลังข้อสอบ", fetchpriority: "high" })),
+        h("h1", {}, titleArt(h("img", { src: "img/title.webp", srcset: "img/title_m.webp 900w, img/title.webp 1536w", sizes: "(max-width: 600px) 115vw, 900px", width: 1536, height: 1024, alt: "ผจญภัยคลังข้อสอบ", fetchpriority: "high" }))),
         h("div", { class: "lobby-bar" },
           h("div", { class: "lobby-school" }, SCHOOL.name),
           h("div", { class: "lobby-chips" },
@@ -382,6 +383,7 @@
         h("span", { class: "cc-medal", "aria-hidden": "true" }, "🏅"),
         h("span", { class: "cc-body" }, h("b", {}, "เกียรติบัตรของฉัน"), h("span", {}, `สะสมคะแนนรวมทั้งวิชาให้ถึง ${CERT_PASS}% รับเกียรติบัตรวิชาละ 1 ใบ`)),
         chevron()),
+      bookButton(),
       (idx.books || []).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books, true),
         h("p", { class: "section-footer" }, "แตะเพื่อดาวน์โหลดไปอ่านหรือพิมพ์ฝึกทำ")] : null,
       h("div", { class: "section-header" }, "วิธีเล่น"),
@@ -458,6 +460,7 @@
         monImg(subj)),
       sets.length ? mapBox : null,
       (idx.books || []).filter((b) => b.subject === subj).length ? [h("div", { class: "section-header" }, "ดาวน์โหลดเล่มข้อสอบ"), bookRows(idx.books.filter((b) => b.subject === subj), false)] : null,
+      sets.length ? bookButton() : null,
       footer(),
     );
     if (sets.length) show();
@@ -493,6 +496,71 @@
 
     sessionStorage.setItem("onet_fresh", id);
   }
+  // ---------- สมุดสะสมปีศาจ ----------
+  /* การ์ดนับจากด่านที่เคยชนะ (ฐานข้อมูลครู เล่นจากเครื่องไหนก็เห็น): บอสของด่าน = การ์ดทอง, ลูกน้องประจำด่าน = การ์ดธรรมดา
+     + ตัวที่ปราบได้ในรอบที่แพ้ จำไว้ในเครื่องนี้ (onet_mons_<รหัส>) */
+  const monsOf = (st) => { try { return JSON.parse(localStorage.getItem("onet_mons_" + st.id)) || {}; } catch { return {}; } };
+  async function pullMarks(st) {
+    const d = await fromApi(`action=certs&student=${enc(st.id)}`); if (d.error) throw new Error(d.error);
+    const all = starsOf(st);
+    (d.progress || []).forEach((o) => Object.entries(o.marks || {}).forEach(([id, m]) => { all[id] = better(all[id], m); }));
+    saveStars(st, all);
+  }
+  /** { slime: 0 ยังไม่เจอ | 1 ปราบแล้ว | 2 การ์ดทอง } */
+  function cardRanks(st, idx) {
+    const r = Object.fromEntries(OnetX.KEYS.map((k) => [k, 0])), up = (k, v) => { if (k in r) r[k] = Math.max(r[k], v); }, marks = starsOf(st);
+    Object.entries(monsOf(st)).forEach(([k, v]) => up(k, v));
+    idx.subjects.forEach((s) => (s.sets || []).forEach((t, i, a) => { if (!marks[t.id]) return;
+      const b = monOfSet(s.subject, i, a.length).replace("mon_", ""); up(b, 2); OnetX.minions(t.id, b, OnetX.plan(t.count).normal).forEach((k) => up(k, 1)); }));
+    return r;
+  }
+  /** จบรอบ: เก็บตัวที่ปราบได้ คืนเฉพาะการ์ดที่เพิ่งได้ใหม่หรือเพิ่งเป็นทอง */
+  function keepCards(st, idx, list) {
+    const had = cardRanks(st, idx), mine = monsOf(st), out = [];
+    list.forEach(([key, boss]) => { const rank = boss ? 2 : 1; mine[key] = Math.max(mine[key] || 0, rank); if (rank > (had[key] || 0)) out.push({ key, rank }); });
+    try { localStorage.setItem("onet_mons_" + st.id, JSON.stringify(mine)); } catch { /* เต็ม/ปิดไว้ */ }
+    return out;
+  }
+  const bookButton = () => window.OnetX ? h("button", { class: "cert-cta book", onclick: () => go("#/m") },
+    h("span", { class: "cc-medal", "aria-hidden": "true" }, h("img", { src: "img/ui/mon_dragon.webp?v=2", alt: "" })),
+    h("span", { class: "cc-body" }, h("b", {}, "สมุดสะสมปีศาจ"), h("span", {}, "ปราบตัวไหนได้การ์ดตัวนั้น สะสมให้ครบ 10 ใบ")), chevron()) : null;
+  function monCard(key, rank, where) {
+    const M = OnetX.MONS[key], A = window.HERO_ART, from = document.activeElement;
+    const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); removeEventListener("hashchange", close); if (from && from.isConnected) from.focus({ preventScroll: true }); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    const btn = h("button", { class: "btn gold", onclick: close }, "ปิด");
+    const ov = h("div", { class: "pin-overlay", onclick: (e) => { if (e.target === ov) close(); } },
+      h("div", { class: `pin-card mc-big r${rank}`, role: "dialog", "aria-modal": "true", "aria-label": rank ? M.n : "ปีศาจที่ยังไม่เจอ", style: OnetX.tint(key) },
+        h("div", { class: "mb-pic", html: A ? A.monSVG(key) : "" }),
+        h("h3", {}, rank ? M.n : "???"), h("div", { class: "mb-t" }, rank ? M.t : "ยังไม่เจอปีศาจตัวนี้"),
+        h("p", {}, rank ? M.d : "", rank ? h("br") : "", rank === 2 ? "คุณมีการ์ดทองของตัวนี้แล้ว" : where ? `ชนะบอสด่าน “${where}” เพื่อรับการ์ดทอง` : rank ? "ปราบแล้ว" : "ลองเล่นด่านใหม่ ๆ เพื่อตามหา"),
+        btn));
+    document.addEventListener("keydown", onKey); addEventListener("hashchange", close); document.body.append(ov); btn.focus();
+  }
+  async function screenAlbum() {
+    setNav({ title: "สมุดสะสมปีศาจ", back: "#/", backLabel: "หน้าแรก" });
+    const idx = await loadIndex(), box = h("div"), here = location.hash;
+    let st = null;
+    try { st = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
+    if (st && st.guest) st = null;
+    const draw = (note) => {
+      const r = cardRanks(st, idx), subs = idx.subjects.filter((s) => examOf(s.subject).classes.includes(st.class)), gold = {}; // บอสที่ชั้นนี้เจอได้ → ด่านที่ควรไปเล่น
+      const marks = starsOf(st);
+      subs.forEach((s) => (s.sets || []).forEach((t, i, a) => { const b = monOfSet(s.subject, i, a.length).replace("mon_", ""); if (!gold[b] || (!marks[t.id] && marks[gold[b].id])) gold[b] = { id: t.id, name: `${subjMeta(s.subject).name}: ${topicOf(t.id, t.title, t.description)}` }; }));
+      const got = OnetX.KEYS.filter((k) => r[k]).length, gk = Object.keys(gold), gg = gk.filter((k) => r[k] === 2).length;
+      const bar = (label, a, b, k) => h("div", {}, label, " ", h("b", {}, a), ` / ${b}`, h("i", { style: `--w:${b ? a / b * 100 : 0}%;--k:${k}` }));
+      box.replaceChildren(h("section", { class: "album" },
+        h("div", { class: "al-top" }, h("span", {}, `สมุดของ ${stuLabel(st)}`), h("button", { class: "linkbtn", onclick: pick }, "เปลี่ยนชื่อ")),
+        h("div", { class: "al-sum" }, bar("การ์ดที่มี", got, OnetX.KEYS.length, "#2F6BEA"), bar("การ์ดทอง", gg, gk.length, "#F5B400")),
+        h("div", { class: "al-grid" }, OnetX.KEYS.map((k) => { const c = OnetX.card(k, r[k], { tag: "button" }); c.type = "button"; c.onclick = () => monCard(k, r[k], gold[k] && gold[k].name); return c; })),
+        h("p", { class: "al-how" }, note ? [note, h("br")] : null, "ปราบปีศาจตัวไหนในเกม ได้การ์ดตัวนั้น ", h("b", {}, "ชนะตอนที่มันเป็นบอส ได้การ์ดทอง"), " แตะการ์ดเพื่อดูว่าต้องไปด่านไหน")));
+    };
+    const show = () => { const me = st; draw(); pullMarks(st).then(() => { if (location.hash === here && st === me) draw(); }, () => { if (location.hash === here && st === me) draw("ยังโหลดคะแนนล่าสุดไม่ได้ แสดงเท่าที่จำไว้ในเครื่องนี้"); }); };
+    const ask = () => box.replaceChildren(h("div", { class: "q-card empty-cert" }, h("h3", {}, "เลือกชื่อเพื่อเปิดสมุดของตัวเอง"), h("button", { class: "btn", onclick: pick }, "เลือกชื่อ")));
+    async function pick() { const x = await pickStudent(); if (location.hash !== here) return; if (!x || x.guest) { if (!st) ask(); return; } st = x; sessionStorage.setItem("onet_game_stu", JSON.stringify(x)); show(); }
+    render(h("h1", { class: "large-title" }, "สมุดสะสมปีศาจ"), box, footer());
+    if (st) show(); else ask();
+  }
   let saving = 0; // กำลังส่งคะแนนอยู่กี่รายการ (ห้ามโหลดหน้าใหม่ระหว่างนี้)
   async function screenGame(subj, code) {
     const ind = await getGroup(subj, code);
@@ -503,9 +571,10 @@
     let student = null;
     try { student = JSON.parse(sessionStorage.getItem("onet_game_stu")); } catch { /* ไม่มี */ }
     if (!student) { student = await pickStudent(subj); if (!student) return go(`#/s/${subj}`); sessionStorage.setItem("onet_game_stu", JSON.stringify(student)); }
-    const sets = ((await loadIndex()).subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
+    const idx0 = await loadIndex(); if (!student.guest) pullMarks(student).catch(() => {}); // รู้ว่าเคยได้การ์ดใบไหนแล้วบ้าง
+    const sets = (idx0.subjects.find((x) => x.subject === subj) || {}).sets || [], k = sets.findIndex((t) => "set:" + t.id === code);
     const title = ind.isSet ? groupLabel(ind, code) : `${code} ${ind.text}`;
-    window.OnetGame.start(box, { questions: ind.questions, title, bg: { math: "math", nt_math: "math", science: "science", technology: "tech" }[subj] || "lang", boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
+    window.OnetGame.start(box, { questions: ind.questions, title, bg: { math: "math", nt_math: "math", science: "science", technology: "tech" }[subj] || "lang", boss: k < 0 ? "" : monOfSet(subj, k, sets.length).replace("mon_", ""), setId: k < 0 ? "" : code.slice(4), onCards: (list) => (student.guest ? [] : keepCards(student, idx0, list)), student: student.guest ? "ทดลองเล่น (ไม่บันทึกคะแนน)" : stuLabel(student), onExit: () => go(`#/s/${subj}`),
       onFinish: (r) => (r.win && !student.guest && ind.isSet && keepStars(student, code.slice(4), r, ind.questions), student.guest) ? Promise.resolve({ saved: false }) : (saving++, postScore({ run_id: runId(), student_id: student.id, subject: subj, group: code, group_title: title, mode: "game",
         score: r.correct, total: Math.max(1, r.answered), wrong: r.wrong, qids: r.asked, win: r.win, seconds: r.seconds })
         .then((d) => ({ saved: true, node: certBox(d, student) }))).finally(() => { saving--; }) });
@@ -523,6 +592,7 @@
       else if (["i", "q", "r"].includes(parts[0]) && subjMeta(parts[1])) location.replace(`#/s/${parts[1]}`); // ลิงก์เก่าของโหมดทำข้อสอบธรรมดา
       else if (parts[0] === "g") await screenGame(parts[1], parts[2]);
       else if (parts[0] === "c") await screenCerts();
+      else if (parts[0] === "m") await screenAlbum();
       else await screenHome();
     } catch (err) {
       console.error(err);

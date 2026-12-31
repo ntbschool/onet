@@ -209,7 +209,8 @@
       const setMonPose = (p) => monEl.querySelectorAll(".mpose").forEach((i) => { i.style.display = i.classList.contains("mp-" + p) ? "" : "none"; });
       // บอส = ปีศาจประจำด่าน (ตัวเดียวกับบนป้ายด่าน) · ลูกน้องสุ่มลำดับใหม่ทุกเกม ไม่ซ้ำจนครบทุกตัว และไม่ใช่ตัวเดียวกับบอส
       const bossKey = ART && (ART.MON[opts.boss] ? opts.boss : ART.bossKeys[Math.random() < .75 ? 0 : 1]);
-      const minions = ART ? ART.monKeys.filter((k) => k !== bossKey) : [];
+      const minions = !ART ? [] : window.OnetX && opts.setId ? OnetX.minions(opts.setId, bossKey, normalCount) : ART.monKeys.filter((k) => k !== bossKey); // ชุดลูกน้องประจำด่าน สลับลำดับทุกเกม
+      const beaten = []; // ปีศาจที่ปราบได้ในรอบนี้ [ชื่อ, เป็นบอสไหม]
       for (let i = minions.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [minions[i], minions[j]] = [minions[j], minions[i]]; }
       const monKey = (i) => i === S.total - 1 ? bossKey : minions[i % minions.length];
       if (ART) ART.monPreload(bossKey);
@@ -254,14 +255,14 @@
 
       // ท่าไม้ตายตอนฟันบอสครั้งสุดท้าย · เครื่องที่ตั้งลดการเคลื่อนไหว หรือโหลดไม่ทัน ใช้ท่าฟันปกติ
       const canUlt = () => window.ULT && ART && ULT.ids.includes(heroId) && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const audio = () => { if (muted()) return null; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { /* */ } return actx; };
       async function ultimate() {
         if (!isBoss() || S.hp !== 1 || !canUlt()) return false;
         if (!await Promise.race([ULT.prepare(bossKey, heroId), wait(2500)])) return false;
         await wait(450);
         if (!alive()) return true;
-        if (!muted()) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch { /* */ } }
         stage.classList.remove("idle");
-        const show = ULT.play(muted() ? null : actx);
+        const show = ULT.play(audio());
         S.hp = 0; S.ult = true; renderHud(); monEl.style.visibility = "hidden";
         await show;
         return true;
@@ -340,6 +341,7 @@
         heroEl.classList.remove("walking"); setPose("idle");
         monEl.style.transform = "";
         if (isBoss()) {
+          if (window.OnetX && ART && await OnetX.bossIntro({ key: bossKey, ac: audio() })) return;
           SFX.boss(); buzz([100, 60, 100]);
           const w = el("div", "g-banner", "⚠️ บอสใหญ่ปรากฏตัว!"); stage.append(w);
           stage.classList.add("shake"); await wait(500); stage.classList.remove("shake");
@@ -440,6 +442,7 @@
           const dead = await attack();
           if (!alive()) return;
           if (dead) {
+            if (ART && !beaten.some((x) => x[0] === monKey(S.stage))) { beaten.push([monKey(S.stage), isBoss()]); }
             S.stage++;
             if (S.stage >= S.total) return end(true);
             await walkNext();
@@ -461,7 +464,8 @@
 
       function end(win) {
         stage.classList.remove("idle");
-        if (!S.ult) (win ? SFX.win : SFX.lose)();
+        const cards = opts.onCards ? opts.onCards(beaten, win) : [], loot = win && window.OnetX;
+        if (!S.ult && !loot) (win ? SFX.win : SFX.lose)();
         if (win) burst(heroEl, 24);
         else { setPose("hurt"); heroEl.classList.add("down"); }
         if (win) setPose("windup");
@@ -473,15 +477,19 @@
           }, () => { saveNote.textContent = "บันทึกคะแนนไม่สำเร็จ (เชื่อมต่อไม่ได้)"; });
         panel.innerHTML = "";
         const box = el("div", "g-end " + (win ? "win" : "lose"), `
-          <div class="g-end-icon">${win ? "🏆" : "💫"}</div>
+          ${loot ? "" : `<div class="g-end-icon">${win ? "🏆" : "💫"}</div>`}
           <h2>${win ? "ชนะบอสใหญ่แล้ว!" : "หัวใจหมดแล้ว"}</h2>
           ${win ? `<div class="g-stars${questions.length > 6 ? " many" : ""}" role="img" aria-label="ถูกตั้งแต่ครั้งแรก ${questions.length - S.wrongIds.length} จาก ${questions.length} ข้อ">${questions.map((q) => `<span class="${S.wrongIds.includes(q.id) ? "" : "on"}">★</span>`).join("")}</div>` : `<p>ผ่านไปได้ ${S.stage} ด่าน จาก ${S.total} ด่าน ลองใหม่อีกครั้งนะ!</p>`}
           <div class="g-score"><div><b>${S.correct}</b><span>ตอบถูก</span></div><div><b>${S.answered}</b><span>ตอบทั้งหมด</span></div><div><b>${S.answered ? Math.round(S.correct / S.answered * 100) : 0}%</b><span>ความแม่นยำ</span></div></div>`);
         const again = el("button", "g-btn big", "เล่นอีกครั้ง"); again.onclick = () => play(normalCount, bossHp);
         const change = el("button", "g-btn tinted", "เปลี่ยนตัวละคร"); change.onclick = screenSelect;
         const back = el("button", "g-btn plain", "กลับแผนที่"); back.onclick = () => opts.onExit && opts.onExit();
+        if (loot) { stage.style.display = "none"; box.classList.add("loot"); // ฉากต่อสู้ปักอยู่บนจอ ซ่อนไว้ให้เห็นหีบเต็มตา
+          box.prepend(OnetX.loot(heroId)); }
+        if (cards.length) { const w = el("div", "mc-win", "<h3>ได้การ์ดปีศาจใหม่!</h3>"), row = el("div", "mc-row"); cards.forEach((c) => row.append(OnetX.card(c.key, c.rank, { isNew: true }))); w.append(row); box.append(w); }
         box.append(saveNote, again, change, back);
         panel.append(box);
+        if (loot) { window.scrollTo(0, 0); OnetX.openLoot(box, audio()); return; }
         box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
